@@ -1,0 +1,26 @@
+name: Origem do PR
+
+# "edited" cobre o caso de um PR aberto para outro branch e depois apontado para o main.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  origem-development:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Exige que o PR venha do branch development
+        env:
+          ORIGEM: ${{ github.event.pull_request.head.ref }}
+          REPO_ORIGEM: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$ORIGEM" != development ] || [ "$REPO_ORIGEM" != "$REPO" ]; then
+            echo "::error::O main só aceita PRs vindos de $REPO:development. Abra o PR para o branch development."
+            exit 1
+          fi
+          echo "ok: PR vindo de development"

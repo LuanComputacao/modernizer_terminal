@@ -234,7 +234,9 @@ rm -f ~/.local/bin/kitty ~/.local/bin/kitten ~/.local/share/applications/kitty.d
 ./test.sh --strict   # falha se algum teste for pulado
 ```
 
-Os testes rodam em uma pasta temporária e não alteram as suas configurações. A cada push, o GitHub Actions roda o ShellCheck e os testes.
+Os testes rodam em uma pasta temporária e não alteram as suas configurações. Quando há um pull request para o `development` ou para o `main`, o GitHub Actions roda o ShellCheck e os testes.
+
+O `main` só recebe mudanças vindas do branch `development`. Para contribuir, abra o pull request para o `development`.
 
 ### Manutenção
 

@@ -1,12 +1,22 @@
 name: CI
 
-on: [push, pull_request]
+# Só pull requests para main ou development. Pushes sem PR não rodam o CI.
+on:
+  pull_request:
+    branches: [main, development]
 
 permissions:
   contents: read
 
+# Um push novo no mesmo PR cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   shellcheck:
+    # No main, só testa o que vem do development (veja origem-pr.yml).
+    if: github.base_ref != 'main' || (github.head_ref == 'development' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,6 +29,8 @@ jobs:
           -S warning ./*.sh .github/scripts/*.sh tmux/palette.sh tmux/tab-style.sh
 
   testes:
+    # No main, só testa o que vem do development (veja origem-pr.yml).
+    if: github.base_ref != 'main' || (github.head_ref == 'development' && github.event.pull_request.head.repo.full_name == github.repository)
     name: testes (tmux ${{ matrix.tmux }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
