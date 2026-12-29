@@ -2,9 +2,11 @@
 # Instalador guiado do Modernizer Terminal. Pode ser executado de novo.
 set -Euo pipefail
 
+VERSION=1.0.0
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.modernizer-terminal-backup/$STAMP"
+ORIGINAL="$HOME/.modernizer-terminal-backup/original"
 BIN="$HOME/.local/bin"
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 KITTY_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/kitty"
@@ -79,8 +81,12 @@ Uso: ./install.sh [opções] [zsh] [tmux] [kitty]
 Sem argumentos, o instalador explica cada passo e pergunta o que instalar.
 
   -y, --yes         aceita as respostas padrão, sem perguntar
+                    (obrigatório fora de um terminal interativo)
   --skip-packages   não instala pacotes do sistema (não usa sudo)
+  -V, --version     mostra a versão do instalador
   -h, --help        mostra esta ajuda
+
+Rode como seu usuário comum, sem sudo. A senha é pedida quando for preciso.
 EOF
 }
 
@@ -90,12 +96,19 @@ for arg in "$@"; do
     zsh|tmux|kitty) MODULES+=("$arg") ;;
     -y|--yes) ASSUME_YES=1 ;;
     --skip-packages) SKIP_PACKAGES=1 ;;
+    -V|--version) echo "Modernizer Terminal $VERSION"; exit 0 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; die "Opção desconhecida: $arg" ;;
   esac
 done
 INTERACTIVE=0
 [ "$ASSUME_YES" = 0 ] && [ -t 0 ] && [ -t 1 ] && INTERACTIVE=1
+if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+  die "Não rode este instalador com sudo." "Com sudo, tudo seria configurado para o administrador, e não para você." \
+    "Rode sem sudo: ./install.sh $*" "Se eu precisar da sua senha, peço durante a instalação."
+fi
+[ "$ASSUME_YES" = 1 ] || [ "$INTERACTIVE" = 1 ] \
+  || die "Não encontrei um terminal interativo para pedir sua confirmação." "Nada foi alterado. Para instalar aceitando as respostas padrão, rode:" "./install.sh --yes $*"
 wants() { case " ${MODULES[*]-} " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # ---------------------------------------------------------------- sistema
@@ -156,7 +169,7 @@ as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
 # ---------------------------------------------------------------- boas-vindas
 cat <<EOF
 
-${B}${P}Modernizer Terminal${N}
+${B}${P}Modernizer Terminal $VERSION${N}
 Deixe seu terminal mais bonito e prático. Eu cuido da instalação.
 
   Sistema: $DISTRO ($ARCH)
@@ -189,7 +202,9 @@ EOF
 fi
 
 EXISTING=()
+# shellcheck disable=SC2088
 wants zsh && [ -e "$HOME/.zshrc" ] && ! cmp -s "$REPO/zsh/zshrc" "$HOME/.zshrc" && EXISTING+=("~/.zshrc")
+# shellcheck disable=SC2088
 wants tmux && [ -e "$HOME/.tmux.conf" ] && ! cmp -s "$REPO/tmux/tmux.conf" "$HOME/.tmux.conf" && EXISTING+=("~/.tmux.conf")
 wants kitty && [ -e "$KITTY_CFG/kitty.conf" ] && ! cmp -s "$REPO/kitty/kitty.conf" "$KITTY_CFG/kitty.conf" && EXISTING+=("$KITTY_CFG/kitty.conf")
 if [ ${#EXISTING[@]} -gt 0 ]; then
@@ -202,10 +217,12 @@ if [ ${#EXISTING[@]} -gt 0 ]; then
 fi
 ask "Posso começar?" s || { info "Tudo bem, nada foi alterado."; exit 0; }
 
+[ -r "$REPO/deps.lock" ] || die "Não encontrei o arquivo deps.lock ao lado do install.sh." "Baixe o projeto completo de novo e rode ./install.sh."
 mkdir -p "$(dirname "$LOG")" "$BIN" || die "Não consegui criar pastas em $HOME." "Confira se o seu usuário pode gravar nessa pasta."
 : >"$LOG"
 TMP="$(mktemp -d)" || die "Não consegui criar uma pasta temporária."
-trap 'rm -rf "$TMP"' EXIT
+KITTY_TMP=""
+trap 'rm -rf "$TMP" ${KITTY_TMP:+"$KITTY_TMP"}' EXIT
 trap 'die "Instalação interrompida." "Rode ./install.sh de novo para continuar de onde parou."' INT
 
 # A fonte é útil para os três módulos, mas no WSL ela precisa ficar no Windows.
@@ -220,7 +237,35 @@ WANT_DESKTOP=0
 wants kitty && [ "$GUI" = 1 ] && [ "$WSL" = 0 ] && { WANT_DESKTOP=1; TOTAL=$((TOTAL + 1)); }
 
 fetch() { curl -fsSL --retry 3 --connect-timeout 15 --speed-limit 1024 --speed-time 60 "$1" -o "$2"; }
-clone() { [ -d "$2" ] || git clone --depth=1 -q "$1" "$2"; }
+# locked <nome> [arquitetura] → preenche DEP_VER, DEP_SUM e DEP_URL a partir do deps.lock.
+locked() {
+  local a="${2:-$ARCH}"
+  [ "$a" = arm64 ] && a=aarch64
+  read -r DEP_VER DEP_SUM DEP_URL < <(awk -v n="$1" -v a="$a" '$1 == n && $2 == a {print $3, $4, $5}' "$REPO/deps.lock") \
+    || { echo "sem download automático de $1 para a arquitetura $ARCH"; return 1; }
+}
+
+# fetch_dep <nome> <arquivo>: baixa a versão fixada e confere o SHA-256.
+fetch_dep() {
+  local sum
+  locked "$1" && fetch "$DEP_URL" "$2" || return 1
+  sum="$(sha256sum <"$2" | cut -d' ' -f1)"
+  [ "$sum" = "$DEP_SUM" ] && return 0
+  rm -f "$2"
+  echo "O arquivo de $1 veio diferente do esperado e não foi usado. Tente de novo mais tarde."
+  echo "SHA-256 esperado: $DEP_SUM; recebido: $sum"
+  return 1
+}
+
+# clone <url> <destino> [commit]
+clone() {
+  [ -d "$2" ] && return 0
+  [ -n "${3:-}" ] || { git clone --depth=1 -q "$1" "$2"; return; }
+  git init -q "$2" || return 1
+  { git -C "$2" remote add origin "$1" && git -C "$2" fetch -q --depth=1 origin "$3" \
+    && git -C "$2" -c advice.detachedHead=false checkout -q --detach FETCH_HEAD; } \
+    || { rm -rf "$2"; return 1; }
+}
 
 # ---------------------------------------------------------------- 1. pacotes
 step "Preparando o sistema"
@@ -236,7 +281,7 @@ if [ "$SKIP_PACKAGES" = 0 ] && [ -n "$PM" ]; then
     else warn "Não consegui permissão de administrador. Vou seguir com o que dá para instalar sem ela."; fi
   else
     warn "O comando 'sudo' não existe neste sistema."
-    todo "Falta o sudo" "Entre como administrador (su -) e instale o sudo, ou rode este instalador como root."
+    todo "Falta o sudo" "Entre como administrador (su -) e instale o sudo."
   fi
 elif [ -z "$PM" ]; then
   warn "Não sei instalar pacotes automaticamente em $DISTRO. No final eu mostro o que estiver faltando."
@@ -289,8 +334,8 @@ Depois rode: ./install.sh"
   fi
 fi
 
-for c in git curl tar; do
-  if [ -n "$PM" ]; then fix="$(how "$c" "")"; else fix="Instale '$c' pelo gerenciador de pacotes da sua distribuição."; fi
+for c in git curl tar sha256sum; do
+  if [ -n "$PM" ] && [ "$c" != sha256sum ]; then fix="$(how "$c" "")"; else fix="Instale '$c' pelo gerenciador de pacotes da sua distribuição."; fi
   has "$c" || die "Falta o programa '$c', necessário para continuar." "$fix" "Depois rode ./install.sh de novo."
 done
 curl -fsSLI --connect-timeout 15 -o /dev/null https://github.com 2>>"$LOG" \
@@ -298,32 +343,11 @@ curl -fsSLI --connect-timeout 15 -o /dev/null https://github.com 2>>"$LOG" \
 ok "Conexão com a internet"
 
 # ---------------------------------------------------------------- 2. ferramentas
-latest_tag() {
-  curl -fsSLI --retry 3 --connect-timeout 15 -o /dev/null -w '%{url_effective}' "https://github.com/$1/releases/latest" | sed 's|.*/||'
-}
-
 # get_tool <nome>: baixa o binário oficial para ~/.local/bin.
 get_tool() {
-  local name=$1 repo tag file dir fzf_arch bin
-  case "$ARCH" in
-    x86_64) fzf_arch=amd64 ;;
-    aarch64|arm64) fzf_arch=arm64 ;;
-    *) echo "arquitetura sem download automático: $ARCH"; return 1 ;;
-  esac
-  local a=$ARCH; [ "$a" = arm64 ] && a=aarch64
-  case "$name" in
-    fzf) repo=junegunn/fzf ;; eza) repo=eza-community/eza ;;
-    zoxide) repo=ajeetdsouza/zoxide ;; bat) repo=sharkdp/bat ;; fd) repo=sharkdp/fd ;;
-  esac
-  tag="$(latest_tag "$repo")" || return 1
-  case "$name" in
-    fzf) file="fzf-${tag#v}-linux_$fzf_arch.tar.gz" ;;
-    eza) if [ "$a" = x86_64 ]; then file=eza_x86_64-unknown-linux-musl.tar.gz; else file=eza_aarch64-unknown-linux-gnu.tar.gz; fi ;;
-    zoxide) file="zoxide-${tag#v}-$a-unknown-linux-musl.tar.gz" ;;
-    *) file="$name-$tag-$a-unknown-linux-musl.tar.gz" ;;
-  esac
+  local name=$1 dir bin
   dir="$(mktemp -d "$TMP/XXXX")" || return 1
-  fetch "https://github.com/$repo/releases/download/$tag/$file" "$dir/pkg.tgz" || return 1
+  fetch_dep "$name" "$dir/pkg.tgz" || return 1
   tar -xzf "$dir/pkg.tgz" -C "$dir" || return 1
   bin="$(find "$dir" -type f -name "$name" | head -n 1)"
   [ -n "$bin" ] && install -m 755 "$bin" "$BIN/$name" && hash -r
@@ -349,9 +373,25 @@ if wants zsh || wants tmux; then
 fi
 
 # ---------------------------------------------------------------- arquivos
+# keep_original <destino>: guarda uma única vez como o arquivo era antes do projeto.
+keep_original() {
+  local dst=$1 rel=${1#"$HOME"/}
+  rel=${rel#/}
+  { [ -e "$ORIGINAL/$rel" ] || [ -L "$ORIGINAL/$rel" ] || grep -qxF "$rel" "$ORIGINAL/ausentes.txt" 2>/dev/null; } && return 0
+  mkdir -p "$ORIGINAL" || die "Não consegui criar a pasta $ORIGINAL."
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    # Copia à parte para que uma cópia interrompida não passe por original.
+    { mkdir -p "$(dirname "$ORIGINAL/$rel")" && rm -rf "$TMP/orig" && cp -a "$dst" "$TMP/orig" && mv "$TMP/orig" "$ORIGINAL/$rel"; } \
+      || die "Não consegui guardar o backup original de $dst." "O arquivo original não foi alterado."
+  else
+    echo "$rel" >>"$ORIGINAL/ausentes.txt" || die "Não consegui registrar o backup original de $dst."
+  fi
+}
+
 # install_file <origem no repo> <destino>: guarda backup de qualquer arquivo diferente.
 install_file() {
   local src="$REPO/$1" dst="$2" bak
+  keep_original "$dst"
   cmp -s "$src" "$dst" && return 0
   mkdir -p "$(dirname "$dst")" || die "Não consegui criar a pasta de $dst."
   if [ -e "$dst" ] || [ -L "$dst" ]; then
@@ -361,10 +401,10 @@ install_file() {
   cp -p "$src" "$dst" || die "Não consegui copiar $dst."
 }
 
-# plugin <descrição> <repo> <destino>
+# plugin <descrição> <repo> <destino> [commit]
 plugin() {
   if [ -d "$3" ]; then ok "$1 já está instalado"; return 0; fi
-  run "Baixando $1" clone "https://github.com/$2" "$3" \
+  run "Baixando $1" clone "https://github.com/$2" "$3" "${4:-}" \
     || die "Não consegui baixar $1." "Confira sua internet e rode ./install.sh de novo. Suas configurações deste item não foram trocadas."
 }
 
@@ -393,7 +433,8 @@ Depois rode: ./install.sh zsh"
     ZSH_DONE=1
 
     ZSH_BIN="$(command -v zsh)"
-    case "$(current_shell)" in
+    OLD_SHELL="$(current_shell)"
+    case "$OLD_SHELL" in
       */zsh) ok "O Zsh já é o seu shell padrão" ;;
       *)
         if ask "Usar o Zsh sempre que abrir o terminal?" s; then
@@ -408,6 +449,10 @@ Depois rode: ./install.sh zsh"
           fi
         fi ;;
     esac
+    if [ "${SHELL_CHANGED:-0}" = 1 ] && [ -n "$OLD_SHELL" ] && [ ! -s "$ORIGINAL/shell-anterior.txt" ]; then
+      { mkdir -p "$ORIGINAL" && echo "$OLD_SHELL" >"$ORIGINAL/shell-anterior.txt"; } \
+        || warn "Não consegui guardar o seu shell anterior. Para voltar a ele, rode: chsh -s $OLD_SHELL"
+    fi
   fi
 fi
 
@@ -433,7 +478,10 @@ Depois rode: ./install.sh tmux"
     todo "Atualizar o tmux para 3.2 ou mais novo" "Siga https://github.com/tmux/tmux/wiki/Installing e depois rode ./install.sh tmux"
   else
     plugin "o gerenciador de complementos do tmux" tmux-plugins/tpm "$HOME/.tmux/plugins/tpm"
-    plugin "o tema Dracula do tmux" dracula/tmux "$HOME/.tmux/plugins/tmux"
+    if [ ! -d "$HOME/.tmux/plugins/tmux" ]; then
+      locked dracula-tmux any || die "O commit do tema Dracula não está no deps.lock." "Baixe o projeto completo de novo e rode ./install.sh."
+    fi
+    plugin "o tema Dracula do tmux" dracula/tmux "$HOME/.tmux/plugins/tmux" "${DEP_VER:-}"
     for f in palette.sh tab-style.sh show-cheatsheet.sh cheatsheet.txt; do
       install_file "tmux/$f" "$HOME/.tmux/$f"
     done
@@ -493,6 +541,7 @@ Depois rode: ./install.sh"; break; fi
           info "Digite um número de 1 a 6."
         done
       fi
+      keep_original "$KITTY_CFG/fonts.conf"
       mkdir -p "$KITTY_CFG" && echo "font_family $FONT" >"$KITTY_CFG/fonts.conf"
       ok "Fonte do kitty: $FONT"
     fi
@@ -505,19 +554,37 @@ Depois, no Windows Terminal, abra Configurações > seu perfil > Aparência e es
 fi
 
 # ---------------------------------------------------------------- kitty
-KITTY_DONE=0
-get_kitty() {
-  fetch https://sw.kovidgoyal.net/kitty/installer.sh "$TMP/kitty.sh" && sh "$TMP/kitty.sh" launch=n
-}
+KITTY_DONE=0 KITTY_OK=0
 kitty_works() { "$1" +runpy 'import kitty.fast_data_types' >>"$LOG" 2>&1; }
+kitty_old() {
+  local minor
+  minor="$(kitty --version 2>/dev/null | sed -n 's/^kitty 0\.\([0-9]*\).*/\1/p')"
+  [ -n "$minor" ] && [ "$minor" -lt 46 ]   # a paleta de comandos chegou no kitty 0.46
+}
+
+# get_kitty: testa a versão nova ao lado da antiga e só então faz a troca.
+get_kitty() {
+  local rc=1
+  fetch_dep kitty "$TMP/kitty.txz" || return 1
+  KITTY_TMP="$(mktemp -d "$APP.tmp.XXXXXX")" || return 1
+  if mkdir "$KITTY_TMP/new" && tar -C "$KITTY_TMP/new" -xJof "$TMP/kitty.txz"; then
+    if ! kitty_works "$KITTY_TMP/new/bin/kitty"; then
+      echo "Esta versão do kitty não funciona neste sistema."
+    elif [ ! -e "$APP" ] || mv "$APP" "$KITTY_TMP/old"; then
+      if mv "$KITTY_TMP/new" "$APP"; then rc=0
+      elif [ -e "$KITTY_TMP/old" ]; then mv "$KITTY_TMP/old" "$APP"; fi
+    fi
+  fi
+  rm -rf "$KITTY_TMP" "$TMP/kitty.txz"
+  KITTY_TMP=""
+  return $rc
+}
 
 if wants kitty; then
   step "Configurando o kitty"
   APP="$HOME/.local/kitty.app" KITTY_NEW=0
   version="$(kitty --version 2>/dev/null || true)"
-  minor="$(printf '%s' "$version" | sed -n 's/^kitty 0\.\([0-9]*\).*/\1/p')"
-  # A paleta de comandos chegou no kitty 0.46.
-  if [ -z "$version" ] || { [ -n "$minor" ] && [ "$minor" -lt 46 ]; }; then
+  if [ -z "$version" ] || kitty_old; then
     info "O download tem cerca de 45 MB."
     run "Baixando o kitty" get_kitty || true
     KITTY_NEW=1
@@ -534,6 +601,7 @@ if wants kitty; then
     fi
   fi
 
+  missing=""
   if [ -x "$APP/bin/kitty" ]; then
     ln -sf "$APP/bin/kitty" "$APP/bin/kitten" "$BIN/"
     mkdir -p "$DATA/applications"
@@ -541,7 +609,11 @@ if wants kitty; then
         -e "s|^\(Try\)\{0,1\}Exec=kitty|\1Exec=$APP/bin/kitty|" \
         "$APP/share/applications/kitty.desktop" > "$DATA/applications/kitty.desktop"
     hash -r
-    missing="$(LD_LIBRARY_PATH="$APP/lib:$APP/lib/kitty" find "$APP/lib" -name 'kitty.*.so' -exec ldd {} + 2>/dev/null | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
+    # Só importam as bibliotecas do tipo de sessão em uso (Wayland ou X11).
+    skip=kitty.glfw-wayland.so
+    [ -n "${WAYLAND_DISPLAY:-}" ] && skip=kitty.glfw-x11.so
+    missing="$(LD_LIBRARY_PATH="$APP/lib:$APP/lib/kitty" find "$APP/lib" -name 'kitty.*.so' ! -name "$skip" -exec ldd {} + 2>/dev/null | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
+    [ -z "$missing" ] || warn "Faltam bibliotecas gráficas para o kitty abrir: ${missing% }"
     [ -z "$missing" ] || todo "Faltam bibliotecas gráficas para o kitty abrir (${missing% })" "$(how gl https://sw.kovidgoyal.net/kitty/binary/)"
   fi
 
@@ -553,6 +625,12 @@ if wants kitty; then
     if ! kitty_works kitty; then
       warn "O kitty foi instalado, mas não conseguiu iniciar."
       todo "O kitty não inicia" "Atualize o sistema e os drivers de vídeo. Para ver o erro, rode: kitty"
+    elif [ -z "$missing" ]; then
+      KITTY_OK=1
+    fi
+    if kitty_old; then
+      warn "Seu kitty é anterior à versão 0.46, então a paleta de comandos (Ctrl+Shift+F3) não funciona."
+      todo "Atualizar o kitty para 0.46 ou mais novo" "Veja como instalar em: https://sw.kovidgoyal.net/kitty/binary/"
     fi
   elif ! has xz; then
     todo "Instalar o kitty" "$(how xz https://tukaani.org/xz/)
@@ -568,6 +646,9 @@ if [ "$WANT_DESKTOP" = 1 ]; then
   step "Integrando o kitty ao seu ambiente"
   if [ "$KITTY_DONE" = 0 ]; then
     warn "Pulei esta etapa porque o kitty não foi instalado."
+  elif [ "$KITTY_OK" = 0 ]; then
+    warn "Pulei esta etapa porque o kitty ainda não consegue abrir."
+    todo "Integrar o kitty ao seu ambiente" "Resolva o problema do kitty indicado acima e rode: ./install.sh kitty"
   elif ask "Usar o kitty como terminal padrão e abrir com Ctrl+Alt+T?" s; then
     # Usado por versões novas do GNOME; nem toda distribuição tem o pacote.
     if [ "$CAN_ROOT" = 1 ] && ! has xdg-terminal-exec; then pm_install xdg-terminal-exec >>"$LOG" 2>&1 </dev/null || true; fi
@@ -637,10 +718,13 @@ if [ "$TMUX_DONE" = 1 ]; then
   info "Digite ${B}tmux${N}. Lá dentro, ${B}Alt+P${N} abre a paleta e ${B}Ctrl+B${N} seguido de ${B}?${N} mostra os atalhos."
 fi
 [ -d "$BACKUP" ] && info "Suas configurações antigas estão em $BACKUP"
+[ -d "$ORIGINAL" ] && info "O que existia antes da primeira instalação está guardado em $ORIGINAL"
+[ "$ZSH_DONE" = 1 ] && [ -s "$ORIGINAL/shell-anterior.txt" ] \
+  && info "Para voltar ao seu shell anterior, rode: chsh -s $(cat "$ORIGINAL/shell-anterior.txt")"
 echo
 
 if [ "$INTERACTIVE" = 1 ]; then
-  if [ "$KITTY_DONE" = 1 ] && [ "$GUI" = 1 ]; then
+  if [ "$KITTY_OK" = 1 ] && [ "$GUI" = 1 ]; then
     if ask "Abrir o kitty agora?" s; then
       [ "$ZSH_DONE" = 1 ] && export SHELL="$ZSH_BIN"
       (cd "$HOME" && setsid kitty >/dev/null 2>&1 </dev/null &) || true
