@@ -1,0 +1,5 @@
+# Copie para ~/.zshrc.local. O instalador nunca altera esse arquivo.
+# Use-o para aliases, SDKs, gerenciadores de versão e chaves pessoais.
+
+# alias meu-projeto='cd ~/projetos'
+# export EDITOR=nvim

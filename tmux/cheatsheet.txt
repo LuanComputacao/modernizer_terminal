@@ -1,0 +1,54 @@
+# ==============================================================================
+# GUIA RÁPIDO DE ATALHOS DO TMUX (Tema Dracula)
+# Prefixo padrão: Ctrl-b (solte antes da próxima tecla) · M- = Alt (sem prefixo)
+# ==============================================================================
+
+[PALETA DE COMANDOS & AJUDA]
+  Alt + p  /  Ctrl-b P    * Paleta de comandos (busca fuzzy fzf e executa na hora)
+  Ctrl-b  ?               * Abre este guia rápido de atalhos (Esc ou q para fechar)
+  Ctrl-b  /                 Lista técnica de todas as teclas configuradas (list-keys)
+  Ctrl-b  i                 Exibe caminho completo da pasta e processo rodando na aba
+  Ctrl-b  r                 Recarrega ~/.tmux.conf a quente (sem perder sessões)
+  Ctrl-b  I                 Instala plugins do TPM (I maiúsculo)
+
+[ABAS (WINDOWS) — Navegação rápida no topo]
+  Alt + 1 … 9             * Pula direto para a aba 1 a 9 (sem usar Ctrl-b!)
+  Alt + ← / →             * Troca para a aba anterior / próxima (sem usar Ctrl-b!)
+  Ctrl-b  c               * Cria nova aba (já abre na mesma pasta do quadro atual)
+  Ctrl-b  ,               * Renomeia a aba atual
+  Ctrl-b  t                 Alterna rapidamente com a última aba visitada
+  Ctrl-b  n  /  p           Vai para a próxima aba / aba anterior
+  Ctrl-b  w               * Árvore interativa de sessões e abas com preview ao vivo
+  Ctrl-b  .                 Move a aba atual para outro número (ex.: posição 2)
+  Ctrl-b  &                 Fecha a aba inteira (pede confirmação y/n)
+
+[QUADROS (PANES) — Dividir a tela]
+  Ctrl-b  |  ou  \        * Divide a tela lado a lado (vertical, mesma pasta)
+  Ctrl-b  -               * Divide a tela em cima/embaixo (horizontal, mesma pasta)
+  Ctrl-b  h j k l         * Move o foco entre quadros (ou Ctrl-b + Setas / clique mouse)
+  Ctrl-b  H J K L         * Redimensiona o quadro (repetível, ou Ctrl-b + Ctrl-Setas)
+  Ctrl-b  z               * Zoom: maximiza o quadro atual em tela cheia (ou restaura)
+  Ctrl-b  !               * Extrai o quadro atual transformando-o em uma nova aba
+  Ctrl-b  {  /  }           Troca o quadro de lugar com o anterior / próximo
+  Ctrl-b  Espaço            Alterna entre layouts automáticos (lado a lado, grade, etc.)
+  Ctrl-b  q                 Mostra números grandes nos quadros (digite o nº p/ focar)
+  Ctrl-b  x                 Fecha o quadro atual (ou digite Ctrl-d / exit no shell)
+
+[MODO CÓPIA, SCROLL & BUSCA NO HISTÓRICO (50.000 linhas — Estilo Vi)]
+  Ctrl-b  [               * Entra no modo cópia/scroll (ou simplesmente role o mouse)
+  /texto  ou  ?texto      * Busca texto para baixo (/) ou para cima (?) no histórico
+  n  /  N                   Pula para o próximo / anterior resultado da busca
+  v                       * Inicia seleção visual de texto (dentro do modo cópia)
+  y                       * Copia o texto selecionado e sai do modo cópia
+  Ctrl-b  ]                 Cola o texto copiado no terminal atual
+  g  /  G                   Vai para a primeira linha (topo) / última linha do histórico
+  Ctrl-u  /  Ctrl-d         Rola meia página para cima / para baixo
+  Esc  /  q                 Sai do modo cópia e volta ao prompt normal
+
+[SESSÕES (WORKSPACES PERSISTENTES EM BACKGROUND)]
+  Ctrl-b  d               * Detach: desconecta do tmux deixando tudo rodando em background
+  Ctrl-b  s               * Lista todas as sessões ativas para trocar rapidamente
+  Ctrl-b  $               * Renomeia a sessão atual
+  Ctrl-b  (  /  )           Alterna para a sessão anterior / próxima sessão
+  tmux new -s <nome>        (No terminal) Cria uma nova sessão já com nome
+  tmux a -t <nome>          (No terminal) Reconecta à sessão <nome> (tmux ls lista todas)

@@ -1,0 +1,85 @@
+# Modernizer Terminal — ~/.zshrc
+# Coloque seus ajustes pessoais em ~/.zshrc.local: este arquivo é substituído
+# quando o instalador roda de novo.
+
+# Instant prompt do Powerlevel10k (precisa ficar no topo).
+if [[ -z "$CURSOR_AGENT" && -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+typeset -U path
+path=("$HOME/.local/bin" $path)
+
+# ---- Oh My Zsh ----
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+
+HISTSIZE=50000
+SAVEHIST=50000
+setopt HIST_IGNORE_ALL_DUPS HIST_FIND_NO_DUPS HIST_REDUCE_BLANKS SHARE_HISTORY
+
+for _dir in "$HOME/.zfunc" "$HOME/.local/share/zsh/site-functions"; do
+  [[ -d $_dir ]] && fpath=($_dir $fpath)
+done
+unset _dir
+
+# zsh-syntax-highlighting deve ser o último plugin.
+plugins=(git sudo command-not-found fzf-tab zsh-autosuggestions zsh-syntax-highlighting)
+
+[[ -f "$ZSH/oh-my-zsh.sh" ]] && source "$ZSH/oh-my-zsh.sh"
+[[ -z "$CURSOR_AGENT" && -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
+
+# ---- Ferramentas ----
+# Debian e Ubuntu instalam fd e bat com outros nomes.
+_fd=${commands[fd]:+fd}
+_fd=${_fd:-${commands[fdfind]:+fdfind}}
+_bat=${commands[bat]:+bat}
+_bat=${_bat:-${commands[batcat]:+batcat}}
+
+# fzf: Ctrl+R histórico, Ctrl+T arquivos, Alt+C pastas
+if (( $+commands[fzf] )); then
+  if _fzf_init=$(fzf --zsh 2>/dev/null); then
+    eval "$_fzf_init"
+  elif [[ -f ~/.fzf.zsh ]]; then
+    source ~/.fzf.zsh
+  fi
+  unset _fzf_init
+fi
+
+if [[ -n $_fd ]]; then
+  export FZF_DEFAULT_COMMAND="$_fd --type f --hidden --follow --exclude .git --exclude node_modules"
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+  export FZF_ALT_C_COMMAND="$_fd --type d --hidden --follow --exclude .git --exclude node_modules"
+  [[ $_fd == fdfind ]] && alias fd='fdfind'
+fi
+
+# fzf-tab: prévia ao completar com Tab
+zstyle ':completion:*:descriptions' format '[%d]'
+zstyle ':fzf-tab:*' switch-group '<' '>'
+
+if [[ -n $_bat ]]; then
+  export BAT_THEME="Dracula"
+  export FZF_CTRL_T_OPTS="--preview '$_bat --color=always --style=numbers --line-range=:200 -- {}'"
+  alias cat="$_bat --paging=never"
+  [[ $_bat == batcat ]] && alias bat='batcat'
+  zstyle ':fzf-tab:complete:(cat|bat|batcat|nvim|vim|nano|code):*' fzf-preview \
+    "[[ -f \$realpath ]] && $_bat --color=always --style=numbers --line-range=:100 -- \$realpath"
+fi
+
+if (( $+commands[eza] )); then
+  export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always --icons=always -- {}'"
+  zstyle ':fzf-tab:complete:(cd|z|ls|eza):*' fzf-preview 'eza -1 --color=always --icons=always -- $realpath'
+  alias ls='eza --icons --group-directories-first'
+  alias ll='eza -l --icons --git --group-directories-first'
+  alias la='eza -la --icons --git --group-directories-first'
+  alias lt='eza --tree --level=2 --icons --group-directories-first'
+  alias tree='eza --tree --icons'
+fi
+unset _fd _bat
+
+# zoxide: z <trecho> pula para uma pasta frequente; zi abre a busca.
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+
+# Ajustes pessoais e específicos desta máquina.
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+true
