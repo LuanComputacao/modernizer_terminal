@@ -1,0 +1,16 @@
+# Dependências fixadas pelo install.sh. Para atualizar: ./update-deps.sh
+# nome arquitetura versão sha256 url
+fzf x86_64 v0.77.0 20d43040c0e5f188a0c7b24590dd77b7a8ad511dadd37407312ecbdeb7a28831 https://github.com/junegunn/fzf/releases/download/v0.77.0/fzf-0.77.0-linux_amd64.tar.gz
+fzf aarch64 v0.77.0 9411e9793b2f01e355b01ff20e9ebf31eed485b8ff85c9fd9ce0e8ef22f52c3e https://github.com/junegunn/fzf/releases/download/v0.77.0/fzf-0.77.0-linux_arm64.tar.gz
+eza x86_64 v0.23.5 e06eebab74b73d6b7d51a796a353824b001bea82df077706382e100815d28904 https://github.com/eza-community/eza/releases/download/v0.23.5/eza_x86_64-unknown-linux-musl.tar.gz
+eza aarch64 v0.23.5 40b87ae8628aa2ff0f0d2dc24ab52f689631366385c3da630bae745671fd71ec https://github.com/eza-community/eza/releases/download/v0.23.5/eza_aarch64-unknown-linux-gnu.tar.gz
+zoxide x86_64 v0.11.0 566b8401ac2bf1bb8e3c7f823fc7061624b86ad330862ba99bcebd478dce19b0 https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-x86_64-unknown-linux-musl.tar.gz
+zoxide aarch64 v0.11.0 e45793bd38b9ef8aedfda080180a8e34a34ff09a66b0c01f4c610d7ef0ee1bf5 https://github.com/ajeetdsouza/zoxide/releases/download/v0.11.0/zoxide-0.11.0-aarch64-unknown-linux-musl.tar.gz
+bat x86_64 v0.27.0 350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz
+bat aarch64 v0.27.0 4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-unknown-linux-musl.tar.gz
+fd x86_64 v10.5.2 7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694 https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-unknown-linux-musl.tar.gz
+fd aarch64 v10.5.2 63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-aarch64-unknown-linux-musl.tar.gz
+kitty x86_64 v0.51.1 d309be978f017dbdcccae175d281092fefe7c8bc64478fa620581604ab0b53c0 https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-x86_64.txz
+kitty aarch64 v0.51.1 9c3e8e38a5068c511e3a94e065cbd2c5af4922d76d2d205d5084018e8572648d https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-arm64.txz
+# Plugin fixado por commit: nome arquitetura commit - url
+dracula-tmux any 50b5fdfcbece52124c1ecfd5687469d163e05bf3 - https://github.com/dracula/tmux

@@ -20,7 +20,7 @@ note() { echo "  → $*"; }
 [ -n "$KITTY" ] || { bad "kitty não encontrado"; exit 1; }
 
 case "${XDG_CURRENT_DESKTOP:-}" in
-  *Cinnamon*|*X-Cinnamon*) DE=cinnamon ;;
+  *Cinnamon*) DE=cinnamon ;;
   *MATE*) DE=mate ;;
   *KDE*) DE=kde ;;
   *XFCE*) DE=xfce ;;
@@ -33,7 +33,7 @@ CTRL='<(control|ctrl|ctl|primary)>'
 COMBO="(${CTRL}<alt>|<alt>${CTRL})t"
 has_combo() { grep -qiE "(^|['/ ])${COMBO}([' ]|\$)"; }
 
-gs_has() { gsettings list-keys "$1" 2>/dev/null | grep -qx "$2"; }
+gs_has() { gsettings list-keys "$1" 2>/dev/null | grep -x "$2" >/dev/null; }
 gs_get() { gsettings get "$1" "$2" 2>/dev/null; }
 gs_set() { gsettings set "$1" "$2" "$3"; }
 

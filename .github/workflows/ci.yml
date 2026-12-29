@@ -1,0 +1,48 @@
+name: CI
+
+# Só pull requests para main ou development. Pushes sem PR não rodam o CI.
+on:
+  pull_request:
+    branches: [main, development]
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    # No main, só testa o que vem do development (veja origem-pr.yml).
+    if: github.base_ref != 'main' || (github.head_ref == 'development' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        run: >-
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0
+          -S warning ./*.sh .github/scripts/*.sh tmux/palette.sh tmux/tab-style.sh
+
+  testes:
+    # No main, só testa o que vem do development (veja origem-pr.yml).
+    if: github.base_ref != 'main' || (github.head_ref == 'development' && github.event.pull_request.head.repo.full_name == github.repository)
+    name: testes (tmux ${{ matrix.tmux }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tmux: ["3.2", atual]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Instala dependências e roda ./test.sh --strict
+        env:
+          TMUX_MODO: ${{ matrix.tmux }}
+        run: .github/scripts/container.sh ubuntu:22.04 "$TMUX_MODO"

@@ -11,6 +11,7 @@ import tty
 import termios
 import select
 import shutil
+import unicodedata
 
 # Paleta Dracula (ANSI TrueColor)
 RESET   = "\033[0m"
@@ -96,6 +97,64 @@ def read_key(fd: int) -> str:
     return ch
 
 
+# Sequências ANSI: CSI (cores), OSC (links) e escapes de dois caracteres.
+ANSI_RE = re.compile(r"(\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_])")
+ELLIPSIS = "…"
+
+
+def char_width(ch: str) -> int:
+    """Colunas ocupadas por um caractere no terminal."""
+    if unicodedata.combining(ch) or unicodedata.category(ch) in ("Mn", "Me", "Cf", "Cc"):
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+
+def cells(text: str):
+    """Percorre o texto devolvendo (trecho, largura); ANSI tem largura 0."""
+    prev = 0
+    for i, part in enumerate(ANSI_RE.split(text)):
+        if i % 2:
+            yield part, 0
+            continue
+        for ch in part:
+            w = char_width(ch)
+            if ch == "\ufe0f" and prev == 1:
+                w, prev = 1, 2  # seletor de emoji alarga o caractere anterior
+            elif w:
+                prev = w
+            yield ch, w
+
+
+def visible_width(text: str) -> int:
+    return sum(w for _, w in cells(text))
+
+
+def truncate(text: str, width: int) -> str:
+    """Corta o texto em `width` colunas, preservando as sequências ANSI."""
+    if visible_width(text) <= width:
+        return text
+    if width <= 0:
+        return ""
+    out, used = [], 0
+    for part, w in cells(text):
+        if used + w > width - 1:
+            break
+        out.append(part)
+        used += w
+    return "".join(out) + ELLIPSIS + RESET
+
+
+def fit_bar(options: list, cols: int) -> str:
+    """Monta uma barra de `cols` colunas com o primeiro par (esq, dir) que couber."""
+    for left, right in options:
+        pad = cols - visible_width(left) - visible_width(right)
+        if pad >= 1:
+            return f"{BG_BAR}{left}{RESET}{BG_BAR}{' ' * pad}{right}{RESET}"
+    left = truncate(options[-1][0], cols)
+    pad = cols - visible_width(left)
+    return f"{BG_BAR}{left}{RESET}{BG_BAR}{' ' * pad}{RESET}"
+
+
 def render(lines: list[str], offset: int, cols: int, rows: int) -> None:
     body_height = max(1, rows - 2)
     total = len(lines)
@@ -104,39 +163,49 @@ def render(lines: list[str], offset: int, cols: int, rows: int) -> None:
 
     out = ["\033[H"]  # cursor no topo
 
-    # Barra superior
-    header_left = " ⌨  Guia de Atalhos do Tmux "
-    header_right = " ★ = Mais úteis no dia a dia  ·  Alt-p abre a Paleta "
-    pad = max(1, cols - len(header_left) - len(header_right))
-    out.append(
-        f"{BG_BAR}{BOLD}{PURPLE}{header_left}{RESET}"
-        f"{BG_BAR}{' ' * pad}{GREEN}{header_right}{RESET}\033[K\r\n"
+    # Barra superior: encurta a dica antes do título
+    title = f"{BOLD}{PURPLE}"
+    long_title = f"{title} ⌨  Guia de Atalhos do Tmux "
+    short_title = f"{title} ⌨  Atalhos do Tmux "
+    header = fit_bar(
+        [
+            (long_title, f"{GREEN} ★ = Mais úteis no dia a dia  ·  Alt-p abre a Paleta "),
+            (long_title, f"{GREEN}★ = Mais úteis  ·  Alt-p Paleta "),
+            (short_title, f"{GREEN}★ = Mais úteis  ·  Alt-p Paleta "),
+            (short_title, f"{GREEN}★ = Mais úteis "),
+            (short_title, ""),
+            (f"{title} ⌨ Atalhos", ""),
+        ],
+        cols,
     )
+    out.append(f"{header}\r\n")
 
     # Corpo
     visible = lines[offset : offset + body_height]
     for i in range(body_height):
         if i < len(visible):
-            out.append(f"{visible[i]}\033[K\r\n")
+            line = truncate(visible[i], cols)
+            # Em alguns terminais, limpar após a última coluna apaga o caractere final.
+            clear = "\033[K" if visible_width(line) < cols else ""
+            out.append(f"{line}{clear}\r\n")
         else:
             out.append("\033[K\r\n")
 
     # Barra inferior (status + instruções de saída)
     if max_off > 0:
         pct = int(round((offset / max_off) * 100))
-        pos_info = f" {offset + 1}-{min(offset + body_height, total)}/{total} ({pct}%) "
+        span = f"{offset + 1}-{min(offset + body_height, total)}/{total}"
+        pos_info = [f"{COMMENT} {span} ({pct}%) ", f"{COMMENT}{span} "]
     else:
-        pos_info = f" {total} linhas "
+        pos_info = [f"{COMMENT} {total} linhas "]
 
-    footer_left = " [Esc / q] Fechar   [↑/↓ ou j/k] Rolar   [PgUp/PgDn] Página   [g/G] Topo/Fim"
-    fpad = max(1, cols - len(footer_left) - len(pos_info))
-    out.append(
-        f"{BG_BAR}{BOLD}{PINK} [Esc / q]{RESET}{BG_BAR}{FG} Fechar   "
-        f"{CYAN}[↑/↓ j/k]{FG} Rolar   "
-        f"{CYAN}[PgUp/PgDn]{FG} Página   "
-        f"{CYAN}[g/G]{FG} Topo/Fim"
-        f"{' ' * fpad}{COMMENT}{pos_info}{RESET}\033[K"
-    )
+    close = f"{BOLD}{PINK} [Esc / q]{RESET}{BG_BAR}{FG} Fechar"
+    scroll = f"{close}   {CYAN}[↑/↓ j/k]{FG} Rolar"
+    page = f"{scroll}   {CYAN}[PgUp/PgDn]{FG} Página"
+    full = f"{page}   {CYAN}[g/G]{FG} Topo/Fim"
+    compact = f"{BOLD}{PINK} [q]{RESET}{BG_BAR}{FG} Fechar  {CYAN}[↑/↓]{FG} Rolar"
+    options = [(left, right) for left in (full, page, scroll, compact, close) for right in pos_info]
+    out.append(fit_bar(options + [(close, "")], cols))
 
     sys.stdout.write("".join(out))
     sys.stdout.flush()
