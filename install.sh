@@ -482,7 +482,7 @@ Depois rode: ./install.sh tmux"
       locked dracula-tmux any || die "O commit do tema Dracula não está no deps.lock." "Baixe o projeto completo de novo e rode ./install.sh."
     fi
     plugin "o tema Dracula do tmux" dracula/tmux "$HOME/.tmux/plugins/tmux" "${DEP_VER:-}"
-    for f in palette.sh tab-style.sh show-cheatsheet.sh cheatsheet.txt; do
+    for f in palette.sh tab-style.sh show-cheatsheet.sh cheatsheet.txt cheatsheet.en.txt; do
       install_file "tmux/$f" "$HOME/.tmux/$f"
     done
     install_file tmux/tmux.conf "$HOME/.tmux.conf"

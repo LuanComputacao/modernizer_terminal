@@ -25,12 +25,33 @@ skip() { echo "pulado: $*"; [ "$STRICT" = 0 ] || fail "verificação obrigatóri
 
 for f in "$REPO"/*.sh "$REPO"/.github/scripts/*.sh "$REPO"/tmux/palette.sh "$REPO"/tmux/tab-style.sh; do bash -n "$f"; done
 python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$REPO/tmux/show-cheatsheet.sh"
-grep -q 'Paleta' <<<"$("$REPO/tmux/show-cheatsheet.sh" </dev/null)" || fail "guia de atalhos vazio"
+
+# Os testes de idioma não dependem do locale da máquina (o CI usa C.UTF-8).
+# LC_MESSAGES escolhe o idioma sem mudar a codificação dos caracteres.
+fixa_idioma() {
+  [ -z "${LC_ALL:-}" ] || export LANG=$LC_ALL
+  unset LC_ALL LANGUAGE
+  export LC_MESSAGES=$1 2>/dev/null
+}
+# Roda um comando só com as variáveis de idioma informadas.
+com_locale() { env -u LC_ALL -u LC_MESSAGES -u LANG -u LANGUAGE "$@" </dev/null 2>/dev/null; }
+GUIA="$REPO/tmux/show-cheatsheet.sh"
+
+grep -q 'Paleta' <<<"$(com_locale LC_MESSAGES=pt_BR.UTF-8 "$GUIA")" || fail "guia de atalhos vazio"
 ok "sintaxe dos scripts"
 
 # Guia sem TTY sai completo mesmo com poucas colunas.
-guia=$(COLUMNS=40 "$REPO/tmux/show-cheatsheet.sh" </dev/null)
+guia=$(com_locale LC_MESSAGES=pt_BR.UTF-8 COLUMNS=40 "$GUIA")
 grep -q 'tmux ls lista todas' <<<"$guia" || fail "guia sem TTY foi cortado"
+guia=$(com_locale LC_MESSAGES=en_US.UTF-8 COLUMNS=40 "$GUIA")
+grep -q 'tmux ls lists them all' <<<"$guia" || fail "guia em inglês sem TTY foi cortado"
+# O conector "or" recebe a cor de conector.
+grep -q $'\e\[38;2;98;114;164m  or  ' <<<"$guia" || fail "conector 'or' sem cor no guia"
+
+# Sem o arquivo traduzido, o guia usa o original.
+mkdir "$T/guia"
+cp "$GUIA" "$REPO/tmux/cheatsheet.txt" "$T/guia/"
+grep -q 'tmux ls lista todas' <<<"$(com_locale LC_MESSAGES=en_US.UTF-8 "$T/guia/show-cheatsheet.sh")" || fail "guia sem tradução não usou cheatsheet.txt"
 
 # Guia num pty estreito: cada linha cabe na tela, com cabeçalho e rodapé.
 python3 - "$REPO/tmux/show-cheatsheet.sh" <<'EOF' || fail "guia de atalhos em tela estreita"
@@ -52,11 +73,27 @@ for texto, n, esperado in [
     assert re.sub(r"\x1b\[[0-9;]*m", "", r) == esperado, (texto, n, r)
     assert not texto.startswith(cor) or r.startswith(cor) and r.endswith("\x1b[0m"), r
 
-for cols in (80, 60, 30):
+# O guia traduzido mantém a estrutura e o alinhamento do original.
+def estrutura(nome):
+    forma = []
+    with open(os.path.join(os.path.dirname(sys.argv[1]), nome), encoding="utf-8") as f:
+        for l in f.read().splitlines():
+            m = re.match(r"^(\s{2})(.+?)(\s{3,})(\*\s+)?(.*)$", l)
+            if m:
+                forma.append(("atalho", m.start(5), bool(m[4])))
+            else:
+                assert not l or l[0] in "#[", (nome, l)
+                forma.append(l[:1])
+    return forma
+assert estrutura("cheatsheet.en.txt") == estrutura("cheatsheet.txt"), "estrutura de cheatsheet.en.txt"
+
+idiomas = [("pt_BR.UTF-8", "Atalhos", "Fechar"), ("en_US.UTF-8", "Shortcut", "Close")]
+for (loc, titulo, fechar), cols in [(i, c) for i in idiomas for c in (80, 60, 30)]:
     pid, fd = pty.fork()
     if pid == 0:
         fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, cols, 0, 0))
-        env = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")}
+        env = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES", "LC_ALL", "LANGUAGE")}
+        env["LC_MESSAGES"] = loc
         os.execve(sys.argv[1], [sys.argv[1]], env)
     buf, fim = b"", time.time() + 10
     while time.time() < fim:
@@ -82,7 +119,7 @@ for cols in (80, 60, 30):
     assert len(tela) == 24, (cols, len(tela))
     assert all(largura(l) <= cols for l in tela), (cols, tela)
     assert largura(tela[0]) == cols and largura(tela[-1]) == cols, (cols, tela[0], tela[-1])
-    assert "Atalhos" in tela[0] and "Fechar" in tela[-1], (cols, tela[0], tela[-1])
+    assert titulo in tela[0] and fechar in tela[-1], (cols, tela[0], tela[-1])
     assert "Alt + p" in tela[7], (cols, tela[7])
 EOF
 ok "guia de atalhos em tela estreita"
@@ -151,8 +188,13 @@ else
 fi
 
 if has tmux; then
+  fixa_idioma pt_BR.UTF-8
   cp "$REPO/tmux/tmux.conf" "$T/.tmux.conf"
-  cp "$REPO"/tmux/*.sh "$REPO/tmux/cheatsheet.txt" "$T/.tmux/"
+  cp "$REPO"/tmux/*.sh "$REPO/tmux/cheatsheet.txt" "$REPO/tmux/cheatsheet.en.txt" "$T/.tmux/"
+  # O palette.sh põe ~/.local/bin na frente do PATH: garante o mesmo tmux do servidor.
+  mkdir -p "$T/.local/bin"
+  ln -s "$(command -v tmux)" "$T/.local/bin/tmux"
+  if has fzf; then ln -s "$(command -v fzf)" "$T/.local/bin/fzf"; fi
   [ -d "$REAL_HOME/.tmux/plugins" ] && ln -s "$REAL_HOME/.tmux/plugins" "$T/.tmux/plugins"
   tm() { HOME=$T tmux -L "$SOCK" "$@"; }
   tm -f "$T/.tmux.conf" new-session -d -s t -c "$T" -x 120 -y 40
@@ -160,12 +202,66 @@ if has tmux; then
   [ "$(tm show -gv extended-keys)" = on ] || fail "extended-keys"
   [ "$(tm show -gv base-index)" = 1 ] || fail "base-index"
   [ "$(tm show-environment -g EZA_ICONS_AUTO)" = EZA_ICONS_AUTO=1 ] || fail "ícones do eza no tmux"
-  pal() { TMUX="$(tm display -p '#{socket_path}'),0,0" "$T/.tmux/palette.sh" "$@"; }
+  SOCK_PATH="$(tm display -p '#{socket_path}'),0,0"
+  pal() { HOME=$T TMUX=$SOCK_PATH "$T/.tmux/palette.sh" "$@"; }
   [ "$(pal --cmd prefix c)" = 'new-window -c "#{pane_current_path}"' ] || fail "paleta não leu o atalho"
   [ "$(pal --cmd prefix '"')" = 'split-window -v -c "#{pane_current_path}"' ] || fail "paleta não leu a tecla de aspas"
   lista=$(pal --list)
   grep -q '^Nova aba *C-b c ' <<<"$lista" || fail "paleta sem atalho com prefixo"
   grep -q '^Proxima aba (sem prefixo) *M-Right ' <<<"$lista" || fail "paleta sem atalho sem prefixo"
+  grep -q '^Desconectar do tmux (detach) *C-b d ' <<<"$lista" || fail "nota padrão do tmux sem tradução"
+  [ "$(tm show -gv @mt-msg-reload)|$(tm show -gv @mt-title-help)" = 'tmux.conf recarregado| Atalhos tmux ' ] || fail "textos do tmux.conf em português"
+
+  # Idioma da paleta e do guia em cada combinação de locale.
+  confere_idioma() { # $1 idioma esperado; o resto são variáveis
+    local esperado=$1 visto_pal visto_guia
+    shift
+    visto_pal=$(com_locale "$@" HOME="$T" TMUX="$SOCK_PATH" "$T/.tmux/palette.sh" --list)
+    visto_guia=$(com_locale "$@" "$GUIA")
+    case $esperado in
+      pt) grep -q '^Nova aba ' <<<"$visto_pal" && grep -q 'Cria nova aba' <<<"$visto_guia" ;;
+      en) grep -q '^New window ' <<<"$visto_pal" && grep -q 'Create a new window' <<<"$visto_guia" ;;
+    esac || fail "idioma esperado $esperado com: $*"
+  }
+  confere_idioma pt LANG=pt_BR.UTF-8
+  confere_idioma en LANG=en_US.UTF-8
+  confere_idioma en LANG=fr_FR.UTF-8
+  confere_idioma en LC_ALL=C.UTF-8 LANG=pt_BR.UTF-8 LANGUAGE=pt_BR
+  confere_idioma pt LC_ALL=pt_BR.UTF-8 LC_MESSAGES=en_US.UTF-8 LANG=en_US.UTF-8
+  confere_idioma en LC_MESSAGES=en_US.UTF-8 LANG=pt_BR.UTF-8
+  confere_idioma pt LANG=en_US.UTF-8 LANGUAGE=fr:pt_BR
+  confere_idioma en LANG=pt_BR.UTF-8 LANGUAGE=en_US:pt_BR
+
+  # Toda nota -N do tmux.conf tem tradução; notas desconhecidas ficam iguais.
+  tm bind -N "Nota pessoal de teste" -n F12 display-message teste
+  lista_pt=$(pal --list)
+  lista_en=$(com_locale LC_MESSAGES=en_US.UTF-8 HOME="$T" TMUX="$SOCK_PATH" "$T/.tmux/palette.sh" --list)
+  grep -q '^Nota pessoal de teste *F12 ' <<<"$lista_pt" || fail "nota desconhecida mudou em pt"
+  grep -q '^Nota pessoal de teste *F12 ' <<<"$lista_en" || fail "nota desconhecida mudou em en"
+  grep -q '^Detach the current client *C-b d ' <<<"$lista_en" || fail "nota padrão do tmux mudou em en"
+  tm unbind -n F12
+  printf '%s\n' "$lista_pt" > "$T/lista_pt"
+  printf '%s\n' "$lista_en" > "$T/lista_en"
+  python3 - "$REPO/tmux/tmux.conf" "$T/lista_pt" "$T/lista_en" <<'EOF' || fail "tradução das notas do tmux.conf"
+import re, sys
+def le(arq):
+    linhas = [l.split("\x1f") for l in open(arq, encoding="utf-8").read().splitlines()]
+    return {(t, k): txt for txt, t, k in linhas}
+pt, en = le(sys.argv[2]), le(sys.argv[3])
+notas = set(re.findall(r'bind -N "([^"]+)"', open(sys.argv[1], encoding="utf-8").read()))
+assert notas
+for nota in sorted(notas):
+    chaves = [c for c, txt in pt.items() if re.match(re.escape(nota) + r" +(C-b )?\S+ *$", txt)]
+    assert chaves, f"nota ausente da paleta: {nota}"
+    for c in chaves:
+        assert en[c].strip() and en[c] != pt[c], f"nota sem tradução: {nota}"
+EOF
+
+  # O reload aplica o novo idioma aos textos do tmux.conf.
+  tm set-environment -g LC_MESSAGES en_US.UTF-8
+  tm source-file "$T/.tmux.conf" || fail "tmux.conf com erro em inglês"
+  [ "$(tm show -gv @mt-msg-reload)|$(tm show -gv @mt-title-help)" = 'tmux.conf reloaded| tmux shortcuts ' ] || fail "textos do tmux.conf em inglês"
+  ok "idioma da paleta e do guia"
   if [ -d "$T/.tmux/plugins" ]; then
     for _ in $(seq 40); do
       case "$(tm show -gv window-status-current-format)" in *bg=#bd93f9*) break ;; esac
@@ -283,7 +379,7 @@ assert 'Iosevka' in str(o.font_family), o.font_family
 assert o.env.get('EZA_ICONS_AUTO') == '1' and o.symbol_map
 assert str(o.background) == 'Color(40, 42, 54)' or tuple(o.background) == (40, 42, 54), o.background
 " || fail "kitty.conf"
-  # A dica do kitty_mod abre a paleta e o atalho continua listado como command_palette.
+  # A dica do kitty_mod abre a paleta, no idioma certo, e o atalho continua listado como command_palette.
   kitty +runpy "
 import runpy
 from kitty.config import load_config
@@ -291,12 +387,27 @@ from kitty.constants import version
 if tuple(version) >= (0, 46):
     from kittens.command_palette.main import collect_keys_data
     k = runpy.run_path('$T/.config/kitty/palette.py')
-    d = k['add_hint'](collect_keys_data(load_config('$T/.config/kitty/kitty.conf')), 'Ctrl+Shift')
-    cats = d['modes']['']
-    dica = cats[d['category_order'][''][0]][0]
-    assert dica['key'] == 'kitty_mod = Ctrl+Shift', dica
-    pal = [b['key'] for bs in cats.values() for b in bs if b['action'] == 'command_palette']
-    assert pal == ['ctrl+shift+f3'], pal
+    for env, esperado in [
+        ({'LANG': 'pt_BR.UTF-8'}, 'pt'),
+        ({'LANG': 'en_US.UTF-8'}, 'en'),
+        ({'LANG': 'fr_FR.UTF-8'}, 'en'),
+        ({}, 'en'),
+        ({'LC_ALL': 'pt_BR.UTF-8', 'LC_MESSAGES': 'en_US.UTF-8', 'LANG': 'en_US.UTF-8'}, 'pt'),
+        ({'LC_MESSAGES': 'en_US.UTF-8', 'LANG': 'pt_BR.UTF-8'}, 'en'),
+        ({'LANG': 'en_US.UTF-8', 'LANGUAGE': 'fr:pt_BR'}, 'pt'),
+        ({'LANG': 'C.UTF-8', 'LANGUAGE': 'pt_BR'}, 'en'),
+    ]:
+        assert k['detect_lang'](env) == esperado, (env, esperado)
+    opts = load_config('$T/.config/kitty/kitty.conf')
+    assert k['add_hint'](collect_keys_data(opts), 'Ctrl+Shift')['category_order'][''][0] == 'Tip'
+    for lang, titulo in [('pt', 'Dica'), ('en', 'Tip')]:
+        d = k['add_hint'](collect_keys_data(opts), 'Ctrl+Shift', lang=lang)
+        cats = d['modes']['']
+        assert d['category_order'][''][0] == titulo, d['category_order']
+        dica = cats[titulo][0]
+        assert dica['key'] == 'kitty_mod = Ctrl+Shift', dica
+        pal = [b['key'] for bs in cats.values() for b in bs if b['action'] == 'command_palette']
+        assert pal == ['ctrl+shift+f3'], pal
 " || fail "dica do kitty_mod na paleta"
   ok "kitty"
 else

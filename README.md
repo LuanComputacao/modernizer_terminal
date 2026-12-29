@@ -228,6 +228,12 @@ Fontes instaladas: JetBrains Mono, Fira Code, Caskaydia Cove, Iosevka, Victor Mo
 
 Os ícones do `eza` já vêm ligados no kitty e no tmux. No kitty, eles usam a fonte `Symbols Nerd Font` e dois espaços de folga, para aparecerem maiores com qualquer fonte.
 
+## Idioma
+
+A paleta de comandos e o [guia de atalhos](tmux/cheatsheet.en.txt) do tmux, assim como a dica na paleta do kitty, seguem o idioma do sistema. Há textos em português e em inglês; para qualquer outro idioma, é usado o inglês.
+
+O restante da paleta do kitty continua em inglês, porque o kitty não oferece traduções.
+
 ## Shift+Enter em CLIs de IA
 
 Quando um programa aberto direto no kitty ativa o protocolo de teclado do kitty, ele recebe o `Shift+Enter` original. Nos outros casos, inclusive dentro do tmux, o kitty envia `Alt+Enter`, que muitas CLIs de IA aceitam como quebra de linha.
@@ -278,7 +284,7 @@ while IFS= read -r f; do
   case "$f" in
     ""|ausentes.txt|shell-anterior.txt) continue ;;
     /*|../*|*/../*|*/..) echo "Ignorado: $f"; continue ;;
-    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/palette.py|"$k"/fonts.conf) ;;
+    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|.tmux/cheatsheet.en.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/palette.py|"$k"/fonts.conf) ;;
     *) echo "Ignorado: $f"; continue ;;
   esac
   d="$HOME/$f"

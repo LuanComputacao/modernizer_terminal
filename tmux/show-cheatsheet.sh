@@ -27,6 +27,65 @@ FG      = "\033[38;2;248;248;242m"
 BG_BAR  = "\033[48;2;68;71;90m"
 BG_PILL = "\033[48;2;40;42;54m"
 
+# Textos por idioma. Para adicionar um idioma, crie uma entrada aqui e o
+# arquivo cheatsheet.<codigo>.txt ao lado deste script.
+TEXTS = {
+    "pt": {
+        "file": "cheatsheet.txt",
+        "or": "ou",
+        "missing": "Arquivo não encontrado",
+        "title": "Guia de Atalhos do Tmux",
+        "title_short": "Atalhos do Tmux",
+        "title_tiny": "Atalhos",
+        "hint": "★ = Mais úteis no dia a dia  ·  Alt-p abre a Paleta",
+        "hint_short": "★ = Mais úteis  ·  Alt-p Paleta",
+        "hint_tiny": "★ = Mais úteis",
+        "lines": "linhas",
+        "close": "Fechar",
+        "scroll": "Rolar",
+        "page": "Página",
+        "jump": "Topo/Fim",
+    },
+    "en": {
+        "file": "cheatsheet.en.txt",
+        "or": "or",
+        "missing": "File not found",
+        "title": "Tmux Shortcut Guide",
+        "title_short": "Tmux Shortcuts",
+        "title_tiny": "Shortcuts",
+        "hint": "★ = Most useful day to day  ·  Alt-p opens the Palette",
+        "hint_short": "★ = Most useful  ·  Alt-p Palette",
+        "hint_tiny": "★ = Most useful",
+        "lines": "lines",
+        "close": "Close",
+        "scroll": "Scroll",
+        "page": "Page",
+        "jump": "Top/End",
+    },
+}
+
+
+def detect_lang(env=None) -> str:
+    """Escolhe o idioma suportado a partir do locale do sistema."""
+    if env is None:
+        env = os.environ
+    base = env.get("LC_ALL") or env.get("LC_MESSAGES") or env.get("LANG") or ""
+    # Como no gettext, o locale C ignora LANGUAGE.
+    if base in ("", "C", "POSIX") or base.startswith("C."):
+        return "en"
+    language = env.get("LANGUAGE")
+    candidates = (language.split(":") if language else []) + [base]
+    for cand in candidates:
+        code = re.split(r"[_.@-]", cand, maxsplit=1)[0].lower()
+        if code in TEXTS:
+            return code
+    return "en"
+
+
+T = TEXTS[detect_lang()]
+# Conector usado no arquivo exibido (pode ser o de outro idioma, no fallback).
+CONNECTOR = T["or"]
+
 
 def colorize_line(raw: str, width: int) -> str:
     line = raw.rstrip("\r\n")
@@ -60,7 +119,7 @@ def colorize_line(raw: str, width: int) -> str:
             keys_colored,
         )
         keys_colored = re.sub(
-            r"(\s+/\s+|\s+ou\s+)",
+            rf"(\s+/\s+|\s+{re.escape(CONNECTOR)}\s+)",
             f"{RESET}{COMMENT}\\1{BOLD}{CYAN}",
             keys_colored,
         )
@@ -81,7 +140,7 @@ def colorize_line(raw: str, width: int) -> str:
 
 def load_lines(filepath: str, width: int) -> list:
     if not os.path.isfile(filepath):
-        return [f"  {PINK}Arquivo não encontrado: {filepath}{RESET}"]
+        return [f"  {PINK}{T['missing']}: {filepath}{RESET}"]
     with open(filepath, "r", encoding="utf-8") as f:
         return [colorize_line(l, width) for l in f.readlines()]
 
@@ -165,16 +224,16 @@ def render(lines: list[str], offset: int, cols: int, rows: int) -> None:
 
     # Barra superior: encurta a dica antes do título
     title = f"{BOLD}{PURPLE}"
-    long_title = f"{title} ⌨  Guia de Atalhos do Tmux "
-    short_title = f"{title} ⌨  Atalhos do Tmux "
+    long_title = f"{title} ⌨  {T['title']} "
+    short_title = f"{title} ⌨  {T['title_short']} "
     header = fit_bar(
         [
-            (long_title, f"{GREEN} ★ = Mais úteis no dia a dia  ·  Alt-p abre a Paleta "),
-            (long_title, f"{GREEN}★ = Mais úteis  ·  Alt-p Paleta "),
-            (short_title, f"{GREEN}★ = Mais úteis  ·  Alt-p Paleta "),
-            (short_title, f"{GREEN}★ = Mais úteis "),
+            (long_title, f"{GREEN} {T['hint']} "),
+            (long_title, f"{GREEN}{T['hint_short']} "),
+            (short_title, f"{GREEN}{T['hint_short']} "),
+            (short_title, f"{GREEN}{T['hint_tiny']} "),
             (short_title, ""),
-            (f"{title} ⌨ Atalhos", ""),
+            (f"{title} ⌨ {T['title_tiny']}", ""),
         ],
         cols,
     )
@@ -197,13 +256,13 @@ def render(lines: list[str], offset: int, cols: int, rows: int) -> None:
         span = f"{offset + 1}-{min(offset + body_height, total)}/{total}"
         pos_info = [f"{COMMENT} {span} ({pct}%) ", f"{COMMENT}{span} "]
     else:
-        pos_info = [f"{COMMENT} {total} linhas "]
+        pos_info = [f"{COMMENT} {total} {T['lines']} "]
 
-    close = f"{BOLD}{PINK} [Esc / q]{RESET}{BG_BAR}{FG} Fechar"
-    scroll = f"{close}   {CYAN}[↑/↓ j/k]{FG} Rolar"
-    page = f"{scroll}   {CYAN}[PgUp/PgDn]{FG} Página"
-    full = f"{page}   {CYAN}[g/G]{FG} Topo/Fim"
-    compact = f"{BOLD}{PINK} [q]{RESET}{BG_BAR}{FG} Fechar  {CYAN}[↑/↓]{FG} Rolar"
+    close = f"{BOLD}{PINK} [Esc / q]{RESET}{BG_BAR}{FG} {T['close']}"
+    scroll = f"{close}   {CYAN}[↑/↓ j/k]{FG} {T['scroll']}"
+    page = f"{scroll}   {CYAN}[PgUp/PgDn]{FG} {T['page']}"
+    full = f"{page}   {CYAN}[g/G]{FG} {T['jump']}"
+    compact = f"{BOLD}{PINK} [q]{RESET}{BG_BAR}{FG} {T['close']}  {CYAN}[↑/↓]{FG} {T['scroll']}"
     options = [(left, right) for left in (full, page, scroll, compact, close) for right in pos_info]
     out.append(fit_bar(options + [(close, "")], cols))
 
@@ -212,7 +271,12 @@ def render(lines: list[str], offset: int, cols: int, rows: int) -> None:
 
 
 def main() -> int:
-    cheatsheet = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cheatsheet.txt")
+    global CONNECTOR
+    here = os.path.dirname(os.path.abspath(__file__))
+    cheatsheet = os.path.join(here, T["file"])
+    if not os.path.isfile(cheatsheet):
+        cheatsheet = os.path.join(here, TEXTS["pt"]["file"])
+        CONNECTOR = TEXTS["pt"]["or"]
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         cols = shutil.get_terminal_size((100, 40)).columns
         for line in load_lines(cheatsheet, cols):

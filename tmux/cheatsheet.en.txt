@@ -1,0 +1,54 @@
+# ==============================================================================
+# TMUX SHORTCUTS QUICK GUIDE (Dracula Theme)
+# Default prefix: Ctrl-b (release before the next key) · M- = Alt (no prefix)
+# ==============================================================================
+
+[COMMAND PALETTE & HELP]
+  Alt + p  /  Ctrl-b P    * Command palette (fuzzy search with fzf and run instantly)
+  Ctrl-b  ?               * Open this shortcut quick guide (Esc or q to close)
+  Ctrl-b  /                 Technical list of all configured keys (list-keys)
+  Ctrl-b  i                 Show the full folder path and process running in the window
+  Ctrl-b  r                 Reload ~/.tmux.conf on the fly (without losing sessions)
+  Ctrl-b  I                 Install TPM plugins (uppercase I)
+
+[WINDOWS — Quick navigation at the top]
+  Alt + 1 … 9             * Jump straight to window 1 to 9 (no Ctrl-b needed!)
+  Alt + ← / →             * Switch to the previous / next window (no Ctrl-b needed!)
+  Ctrl-b  c               * Create a new window (opens in the current pane's folder)
+  Ctrl-b  ,               * Rename the current window
+  Ctrl-b  t                 Quickly toggle to the last visited window
+  Ctrl-b  n  /  p           Go to the next window / previous window
+  Ctrl-b  w               * Interactive tree of sessions and windows with live preview
+  Ctrl-b  .                 Move the current window to another number (e.g. position 2)
+  Ctrl-b  &                 Close the entire window (asks for y/n confirmation)
+
+[PANES — Splitting the screen]
+  Ctrl-b  |  or  \        * Split the screen side by side (vertical, same folder)
+  Ctrl-b  -               * Split the screen top/bottom (horizontal, same folder)
+  Ctrl-b  h j k l         * Move focus between panes (or Ctrl-b + Arrows / mouse click)
+  Ctrl-b  H J K L         * Resize the pane (repeatable, or Ctrl-b + Ctrl-Arrows)
+  Ctrl-b  z               * Zoom: maximize the current pane to full screen (or restore)
+  Ctrl-b  !               * Break the current pane out into a new window
+  Ctrl-b  {  /  }           Swap the pane with the previous / next one
+  Ctrl-b  Space             Cycle through automatic layouts (side by side, grid, etc.)
+  Ctrl-b  q                 Show large numbers on panes (type the number to focus)
+  Ctrl-b  x                 Close the current pane (or type Ctrl-d / exit in the shell)
+
+[COPY MODE, SCROLLING & HISTORY SEARCH (50,000 lines — Vi style)]
+  Ctrl-b  [               * Enter copy/scroll mode (or just scroll with the mouse)
+  /text  or  ?text        * Search history downward (/) or upward (?)
+  n  /  N                   Jump to the next / previous search result
+  v                       * Start visual text selection (inside copy mode)
+  y                       * Copy the selected text and leave copy mode
+  Ctrl-b  ]                 Paste the copied text into the current terminal
+  g  /  G                   Go to the first line (top) / last line of the history
+  Ctrl-u  /  Ctrl-d         Scroll half a page up / down
+  Esc  /  q                 Leave copy mode and return to the normal prompt
+
+[SESSIONS (PERSISTENT WORKSPACES IN THE BACKGROUND)]
+  Ctrl-b  d               * Detach: disconnect from tmux and leave everything running
+  Ctrl-b  s               * List all active sessions to switch quickly
+  Ctrl-b  $               * Rename the current session
+  Ctrl-b  (  /  )           Switch to the previous / next session
+  tmux new -s <name>        (In the terminal) Create a new named session
+  tmux a -t <name>          (In the terminal) Reattach to <name> (tmux ls lists them all)
