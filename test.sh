@@ -19,6 +19,65 @@ python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$REPO/tmux/sho
 grep -q 'Paleta' <<<"$("$REPO/tmux/show-cheatsheet.sh" </dev/null)" || fail "guia de atalhos vazio"
 ok "sintaxe dos scripts"
 
+# Guia sem TTY sai completo mesmo com poucas colunas.
+guia=$(COLUMNS=40 "$REPO/tmux/show-cheatsheet.sh" </dev/null)
+grep -q 'tmux ls lista todas' <<<"$guia" || fail "guia sem TTY foi cortado"
+
+# Guia num pty estreito: cada linha cabe na tela, com cabeçalho e rodapé.
+python3 - "$REPO/tmux/show-cheatsheet.sh" <<'EOF' || fail "guia de atalhos em tela estreita"
+import fcntl, os, pty, re, runpy, select, struct, sys, termios, time, unicodedata
+
+def largura(s):
+    s = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", s)
+    return sum(2 if unicodedata.east_asian_width(c) in "WF" else 1 for c in s)
+
+corta = runpy.run_path(sys.argv[1])["truncate"]
+cor = "\x1b[38;2;1;2;3m"
+for texto, n, esperado in [
+    (cor + "abc\x1b[0m", 3, "abc"),
+    (cor + "abcdef\x1b[0m", 4, "abc…"),
+    (cor + "界界界\x1b[0m", 4, "界…"),
+    ("e\u0301e\u0301e\u0301", 2, "e\u0301…"),
+]:
+    r = corta(texto, n)
+    assert re.sub(r"\x1b\[[0-9;]*m", "", r) == esperado, (texto, n, r)
+    assert not texto.startswith(cor) or r.startswith(cor) and r.endswith("\x1b[0m"), r
+
+for cols in (80, 60, 30):
+    pid, fd = pty.fork()
+    if pid == 0:
+        fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack("HHHH", 24, cols, 0, 0))
+        env = {k: v for k, v in os.environ.items() if k not in ("COLUMNS", "LINES")}
+        os.execve(sys.argv[1], [sys.argv[1]], env)
+    buf, fim = b"", time.time() + 10
+    while time.time() < fim:
+        if select.select([fd], [], [], 0.3)[0]:
+            try:
+                parte = os.read(fd, 65536)
+            except OSError:
+                break
+            if not parte:
+                break
+            buf += parte
+        elif b"\x1b[H" in buf:
+            break
+    os.write(fd, b"q")
+    while select.select([fd], [], [], 2)[0]:
+        try:
+            if not os.read(fd, 65536):
+                break
+        except OSError:
+            break
+    os.waitpid(pid, 0)
+    tela = buf.decode().split("\x1b[H", 1)[1].split("\x1b[?1006l")[0].split("\r\n")
+    assert len(tela) == 24, (cols, len(tela))
+    assert all(largura(l) <= cols for l in tela), (cols, tela)
+    assert largura(tela[0]) == cols and largura(tela[-1]) == cols, (cols, tela[0], tela[-1])
+    assert "Atalhos" in tela[0] and "Fechar" in tela[-1], (cols, tela[0], tela[-1])
+    assert "Alt + p" in tela[7], (cols, tela[7])
+EOF
+ok "guia de atalhos em tela estreita"
+
 mkdir -p "$T/.tmux" "$T/.config/kitty"
 unset TMUX XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME ZDOTDIR CURSOR_AGENT
 
@@ -67,6 +126,91 @@ if has tmux; then
     case "$(tm display -p -t t:1 '#{T:window-status-current-format}')" in *minha-aba*) ;; *) fail "aba renomeada" ;; esac
   fi
   ok "$(tmux -V)"
+
+  # ~/.tmux.conf.local carrega uma vez, depois do TPM e do estilo das abas.
+  para_tmux() {
+    tm kill-server 2>/dev/null || true
+    for _ in $(seq 40); do tm has-session 2>/dev/null || break; sleep 0.05; done
+  }
+  confere_local() { # $1 cenário, $2 cargas esperadas
+    local visto
+    visto="$(tm show -gqv @mt-cargas)|$(tm show -gv status-interval)|$(tm show -gv status-left)|$(tm show -gv window-status-current-format)"
+    [ "$visto" = "$2|7|pessoal|aba-pessoal" ] || fail ".local ($1): $visto"
+    case "$(tm show -gqv @mt-antes)" in *bg=#bd93f9*) ;; *) fail ".local ($1) carregou antes do estilo das abas" ;; esac
+  }
+  testa_local() {
+    para_tmux
+    tm -f "$T/.tmux.conf" new-session -d -s t -c "$T" 'sleep 60'
+    confere_local "$1, abertura" x
+    tm set -g status-left trocado
+    tm set -g window-status-current-format trocado
+    # Conecta um cliente num pty e aperta Ctrl-b r.
+    HOME=$T TERM=xterm-256color python3 - "$SOCK" <<'EOF' || fail "recarregar com Ctrl-b r ($1)"
+import os, pty, select, signal, subprocess, sys, time
+cmd = ["tmux", "-L", sys.argv[1]]
+def tm(*a):
+    return subprocess.run(cmd + list(a), capture_output=True, text=True).stdout.strip()
+pid, fd = pty.fork()
+if pid == 0:
+    os.execvp("tmux", cmd + ["attach", "-t", "t"])
+def espera(cond):
+    fim = time.time() + 5
+    while time.time() < fim:
+        if cond():
+            return True
+        if select.select([fd], [], [], 0.05)[0]:
+            os.read(fd, 65536)
+    return False
+try:
+    assert espera(lambda: tm("list-clients"))
+    os.write(fd, b"\x02r")
+    assert espera(lambda: tm("show", "-gqv", "@mt-cargas") != "x")
+finally:
+    os.kill(pid, signal.SIGKILL)
+    os.waitpid(pid, 0)
+EOF
+    confere_local "$1, reload" xx
+  }
+  cat > "$T/.tmux.conf.local" <<'EOF'
+set -gF @mt-antes '#{window-status-current-format}'
+set -g status-interval 7
+set -g status-left pessoal
+setw -g window-status-current-format aba-pessoal
+set -ga @mt-cargas x
+EOF
+  if [ -L "$T/.tmux/plugins" ]; then
+    testa_local "plugins instalados"
+    sleep 1 # nada em segundo plano pode sobrescrever depois
+    confere_local "plugins instalados, depois do reload" xx
+    para_tmux
+    rm "$T/.tmux/plugins"
+    if [ -x "$REAL_HOME/.tmux/plugins/tpm/tpm" ]; then
+      mkdir "$T/.tmux/plugins"
+      ln -s "$REAL_HOME/.tmux/plugins/tpm" "$T/.tmux/plugins/tpm"
+      testa_local "sem Dracula"
+      para_tmux
+      rm -r "$T/.tmux/plugins"
+    fi
+  fi
+  testa_local "sem TPM"
+  para_tmux
+  mkdir -p "$T/.tmux/plugins/tpm"
+  # TPM falso que imita o Dracula e depois falha.
+  cat > "$T/.tmux/plugins/tpm/tpm" <<'EOF'
+#!/bin/sh
+tmux set -g status-interval 5
+tmux set -g status-left tema
+tmux setw -g window-status-current-format '#[bg=#6272a4] #I'
+tmux set -g @mt-tema sim
+echo falhou
+exit 1
+EOF
+  chmod +x "$T/.tmux/plugins/tpm/tpm"
+  testa_local "TPM com falha"
+  [ "$(tm show -gqv @mt-tema)" = sim ] || fail "TPM não foi executado"
+  sleep 1
+  confere_local "TPM com falha, depois do reload" xx
+  ok "tmux.conf.local"
 fi
 
 if has kitty; then
