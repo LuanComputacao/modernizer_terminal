@@ -633,6 +633,7 @@ if wants kitty; then
 
   if has kitty; then
     install_file kitty/dracula.conf "$KITTY_CFG/dracula.conf"
+    install_file kitty/palette.py "$KITTY_CFG/palette.py"
     install_file kitty/kitty.conf "$KITTY_CFG/kitty.conf"
     ok "Configuração do kitty aplicada"
     KITTY_DONE=1

@@ -218,6 +218,8 @@ A paleta lista todo atalho que tenha uma nota. Para incluir um atalho seu, use `
 | `Ctrl+Shift+C` / `V` | Copiar / colar |
 | `Ctrl+Shift+=` / `-` | Aumentar / diminuir a fonte |
 
+Na paleta, muitos atalhos aparecem com `kitty_mod`, que por padrão é `Ctrl+Shift`. A [dica no topo da paleta](kitty/palette.py) mostra a combinação em uso, mesmo se você a trocar em `local.conf`.
+
 O instalador define o kitty como terminal padrão no GNOME, KDE, Cinnamon, MATE e XFCE, mas só se o kitty conseguir abrir. Em outros ambientes, ele grava `~/.config/xdg-terminals.list` e mostra como criar o atalho. Para conferir esses ajustes, rode `./desktop.sh --check`.
 
 ### Fontes e ícones
@@ -276,7 +278,7 @@ while IFS= read -r f; do
   case "$f" in
     ""|ausentes.txt|shell-anterior.txt) continue ;;
     /*|../*|*/../*|*/..) echo "Ignorado: $f"; continue ;;
-    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/fonts.conf) ;;
+    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/palette.py|"$k"/fonts.conf) ;;
     *) echo "Ignorado: $f"; continue ;;
   esac
   d="$HOME/$f"

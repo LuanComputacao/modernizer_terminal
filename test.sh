@@ -270,7 +270,7 @@ else
 fi
 
 if has kitty; then
-  cp "$REPO"/kitty/*.conf "$T/.config/kitty/"
+  cp "$REPO"/kitty/*.conf "$REPO/kitty/palette.py" "$T/.config/kitty/"
   echo 'font_size 13.0' > "$T/.config/kitty/local.conf"
   echo 'font_family Iosevka Nerd Font Mono' > "$T/.config/kitty/fonts.conf"
   kitty +runpy "
@@ -283,6 +283,21 @@ assert 'Iosevka' in str(o.font_family), o.font_family
 assert o.env.get('EZA_ICONS_AUTO') == '1' and o.symbol_map
 assert str(o.background) == 'Color(40, 42, 54)' or tuple(o.background) == (40, 42, 54), o.background
 " || fail "kitty.conf"
+  # A dica do kitty_mod abre a paleta e o atalho continua listado como command_palette.
+  kitty +runpy "
+import runpy
+from kitty.config import load_config
+from kitty.constants import version
+if tuple(version) >= (0, 46):
+    from kittens.command_palette.main import collect_keys_data
+    k = runpy.run_path('$T/.config/kitty/palette.py')
+    d = k['add_hint'](collect_keys_data(load_config('$T/.config/kitty/kitty.conf')), 'Ctrl+Shift')
+    cats = d['modes']['']
+    dica = cats[d['category_order'][''][0]][0]
+    assert dica['key'] == 'kitty_mod = Ctrl+Shift', dica
+    pal = [b['key'] for bs in cats.values() for b in bs if b['action'] == 'command_palette']
+    assert pal == ['ctrl+shift+f3'], pal
+" || fail "dica do kitty_mod na paleta"
   ok "kitty"
 else
   skip "kitty (kitty não instalado)"
