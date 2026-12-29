@@ -135,7 +135,7 @@ Oh My Zsh com Powerlevel10k, autossugestões, realce de sintaxe e histórico de 
 ![Prompt do Zsh com informações do Git, ícones e sugestão de comando](docs/imagens/zsh-prompt.png)
 
 <details>
-<summary>Busca de arquivos</summary>
+<summary>Busca de arquivos &nbsp;<b><kbd>Ctrl+T</kbd></b></summary>
 
 ![Busca de arquivos no Zsh com prévia do conteúdo](docs/imagens/zsh-busca.png)
 
@@ -171,14 +171,14 @@ Oh My Zsh com Powerlevel10k, autossugestões, realce de sintaxe e histórico de 
 ![tmux com abas e painéis](docs/imagens/tmux-paineis.png)
 
 <details>
-<summary>Paleta de comandos</summary>
+<summary>Paleta de comandos &nbsp;<b><kbd>Alt+P</kbd></b> ou <b><kbd>Ctrl+B</kbd></b> <b><kbd>Shift+P</kbd></b></summary>
 
 ![Paleta de comandos do tmux](docs/imagens/tmux-paleta.png)
 
 </details>
 
 <details>
-<summary>Guia de atalhos</summary>
+<summary>Guia de atalhos &nbsp;<b><kbd>Ctrl+B</kbd></b> <b><kbd>?</kbd></b></summary>
 
 ![Guia de atalhos do tmux](docs/imagens/tmux-atalhos.png)
 
@@ -199,10 +199,12 @@ A paleta lista todo atalho que tenha uma nota. Para incluir um atalho seu, use `
 
 ## kitty
 
+Paleta de comandos &nbsp;<b><kbd>Ctrl+Shift+F3</kbd></b>
+
 ![kitty com abas e a paleta de comandos aberta](docs/imagens/kitty-paleta.png)
 
 <details>
-<summary>Seletor de fontes</summary>
+<summary>Seletor de fontes &nbsp;<b><kbd>Ctrl+Shift+F4</kbd></b></summary>
 
 ![Seletor de fontes do kitty](docs/imagens/kitty-fontes.png)
 
