@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 # Verifica as configurações num HOME temporário, sem tocar nas suas.
 # Usa os plugins já instalados em ~ quando existem.
+# Uso: ./test.sh [--strict]   (--strict falha se alguma verificação for pulada)
 set -euo pipefail
+
+STRICT=0
+case "$*" in
+  "") ;;
+  --strict) STRICT=1 ;;
+  *) echo "Uso: ./test.sh [--strict]" >&2; exit 2 ;;
+esac
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REAL_HOME=$HOME
@@ -13,8 +21,9 @@ trap cleanup EXIT
 fail() { echo "FALHOU: $*" >&2; exit 1; }
 ok() { echo "ok: $*"; }
 has() { command -v "$1" >/dev/null 2>&1; }
+skip() { echo "pulado: $*"; [ "$STRICT" = 0 ] || fail "verificação obrigatória com --strict"; }
 
-for f in "$REPO/install.sh" "$REPO/desktop.sh" "$REPO"/tmux/palette.sh "$REPO"/tmux/tab-style.sh; do bash -n "$f"; done
+for f in "$REPO"/*.sh "$REPO"/.github/scripts/*.sh "$REPO"/tmux/palette.sh "$REPO"/tmux/tab-style.sh; do bash -n "$f"; done
 python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$REPO/tmux/show-cheatsheet.sh"
 grep -q 'Paleta' <<<"$("$REPO/tmux/show-cheatsheet.sh" </dev/null)" || fail "guia de atalhos vazio"
 ok "sintaxe dos scripts"
@@ -78,8 +87,42 @@ for cols in (80, 60, 30):
 EOF
 ok "guia de atalhos em tela estreita"
 
-mkdir -p "$T/.tmux" "$T/.config/kitty"
+mkdir -p "$T/.tmux" "$T/.config/kitty" "$T/instalador"
 unset TMUX XDG_CACHE_HOME XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME ZDOTDIR CURSOR_AGENT
+
+# Instalador: checagens offline num HOME vazio.
+inst() { env -u SUDO_USER HOME="$T/instalador" "$REPO/install.sh" "$@" </dev/null 2>&1; }
+versao=$(inst --version) || fail "install.sh --version: $versao"
+grep -Eq '^Modernizer Terminal [0-9]+\.[0-9]+\.[0-9]+' <<<"$versao" || fail "install.sh --version respondeu: $versao"
+# --skip-packages limita o estrago caso a recusa deixe de funcionar.
+! saida=$(inst --skip-packages zsh tmux) || fail "install.sh rodou sem TTY e sem --yes"
+grep -q -- '--yes' <<<"$saida" || fail "install.sh sem TTY não pediu --yes: $saida"
+[ -z "$(ls -A "$T/instalador")" ] || fail "install.sh sem TTY alterou o HOME"
+
+awk '
+function erro(m) { print "deps.lock: " m > "/dev/stderr"; ruim = 1 }
+function hex(s, n) { return length(s) == n && s !~ /[^0-9a-f]/ }
+/^#/ || NF == 0 { next }
+{
+  k = $1 " " $2
+  if (NF != 5 || (k in visto)) erro("linha " NR " inválida ou repetida")
+  visto[k] = 1
+  if ($1 == "dracula-tmux") {
+    if ($2 != "any" || !hex($3, 40) || $4 != "-" || $5 != "https://github.com/dracula/tmux") erro("linha " NR " inválida")
+  } else if ($3 !~ /^v?[0-9]/ || !hex($4, 64) || $5 !~ /^https:\/\// || !index($5, "/" $3 "/")) {
+    erro("linha " NR " inválida")
+  }
+}
+END {
+  n = split("fzf eza zoxide bat fd kitty", t, " ")
+  for (i = 1; i <= n; i++) {
+    if (!((t[i] " x86_64") in visto)) erro("falta " t[i] " x86_64")
+    if (!((t[i] " aarch64") in visto)) erro("falta " t[i] " aarch64")
+  }
+  if (!(("dracula-tmux any") in visto)) erro("falta dracula-tmux")
+  exit ruim
+}' "$REPO/deps.lock" || fail "deps.lock"
+ok "instalador e deps.lock"
 
 if has zsh; then
   zsh -n "$REPO/zsh/zshrc"
@@ -96,8 +139,12 @@ if has zsh; then
     tmux -L "$SOCK" kill-server 2>/dev/null || true
     [ ! -s "$T/err" ] || fail "zsh: $(cat "$T/err")"
     [ "$(cat "$T/out")" = 'carregado 50000 gst: alias' ] || fail "zsh respondeu: $(cat "$T/out")"
+  else
+    skip "carga do zsh (falta ~/.oh-my-zsh ou tmux)"
   fi
   ok "zsh"
+else
+  skip "zsh (zsh não instalado)"
 fi
 
 if has tmux; then
@@ -124,6 +171,8 @@ if has tmux; then
     case "$(tm show -gv window-status-current-format)" in *bg=#bd93f9*) ;; *) fail "estilo das abas" ;; esac
     tm rename-window -t t:1 minha-aba
     case "$(tm display -p -t t:1 '#{T:window-status-current-format}')" in *minha-aba*) ;; *) fail "aba renomeada" ;; esac
+  else
+    skip "estilo das abas e .tmux.conf.local com plugins (falta ~/.tmux/plugins)"
   fi
   ok "$(tmux -V)"
 
@@ -190,6 +239,8 @@ EOF
       testa_local "sem Dracula"
       para_tmux
       rm -r "$T/.tmux/plugins"
+    else
+      skip ".tmux.conf.local sem Dracula (falta o TPM)"
     fi
   fi
   testa_local "sem TPM"
@@ -211,6 +262,8 @@ EOF
   sleep 1
   confere_local "TPM com falha, depois do reload" xx
   ok "tmux.conf.local"
+else
+  skip "tmux (tmux não instalado)"
 fi
 
 if has kitty; then
@@ -228,4 +281,6 @@ assert o.env.get('EZA_ICONS_AUTO') == '1' and o.symbol_map
 assert str(o.background) == 'Color(40, 42, 54)' or tuple(o.background) == (40, 42, 54), o.background
 " || fail "kitty.conf"
   ok "kitty"
+else
+  skip "kitty (kitty não instalado)"
 fi

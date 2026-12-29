@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag a conferir com a versão do install.sh (opcional)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  versao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Confere a tag
+        if: github.ref_type == 'tag' || inputs.tag != ''
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+        run: .github/scripts/check-tag.sh "$TAG"
+
+  instalacao:
+    name: instalação (${{ matrix.imagem }})
+    needs: versao
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        imagem: ["ubuntu:22.04", "debian:12", "fedora:latest", "archlinux:latest"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Instalação completa e ./test.sh --strict
+        env:
+          IMAGEM: ${{ matrix.imagem }}
+        run: .github/scripts/container.sh "$IMAGEM" completo
+
+  publicar:
+    needs: instalacao
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Cria a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --verify-tag --generate-notes

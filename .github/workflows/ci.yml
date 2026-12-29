@@ -1,0 +1,36 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        run: >-
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt koalaman/shellcheck:v0.11.0
+          -S warning ./*.sh .github/scripts/*.sh tmux/palette.sh tmux/tab-style.sh
+
+  testes:
+    name: testes (tmux ${{ matrix.tmux }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        tmux: ["3.2", atual]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Instala dependências e roda ./test.sh --strict
+        env:
+          TMUX_MODO: ${{ matrix.tmux }}
+        run: .github/scripts/container.sh ubuntu:22.04 "$TMUX_MODO"
