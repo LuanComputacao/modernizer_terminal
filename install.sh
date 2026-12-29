@@ -159,7 +159,7 @@ pkg() {
 how() {
   local p; p="$(pkg "$1")"
   # Em distros antigas esses pacotes não existem ou vêm desatualizados.
-  case "$1" in fzf|eza|zoxide) p="" ;; esac
+  case "$1" in fzf|eza|zoxide|tldr) p="" ;; esac
   if [ -n "$PM" ] && [ -n "$p" ]; then echo "Rode: $PM_CMD $p"
   else echo "Veja como instalar em: $2"; fi
 }
@@ -288,7 +288,7 @@ elif [ -z "$PM" ]; then
 fi
 
 PKGS=(git curl ca-certificates tar gzip diffutils)
-wants zsh && PKGS+=(zsh bat fd chsh cnf)
+wants zsh && PKGS+=(zsh bat fd ripgrep chsh cnf)
 wants tmux && PKGS+=(tmux python3 procps)
 if wants tmux && [ "$GUI" = 1 ] && [ "$WSL" = 0 ]; then
   if [ -n "${WAYLAND_DISPLAY:-}" ]; then PKGS+=(wl-clipboard); else PKGS+=(xclip); fi
@@ -365,7 +365,7 @@ tool_ok() {
 if wants zsh || wants tmux; then
   step "Instalando ferramentas de terminal"
   TOOLS=(fzf)
-  wants zsh && TOOLS+=(eza zoxide bat fd)
+  wants zsh && TOOLS+=(eza zoxide bat fd rg tldr)
   for t in "${TOOLS[@]}"; do
     if tool_ok "$t"; then ok "$t já está instalado"
     else run "Baixando $t" get_tool "$t" || true; fi
@@ -686,6 +686,8 @@ if [ "$ZSH_DONE" = 1 ]; then
   tool_ok zoxide; check $? "zoxide (atalho para pastas)" "$(how zoxide https://github.com/ajeetdsouza/zoxide#installation)"
   tool_ok bat;    check $? "bat (visualização de arquivos)" "$(how bat https://github.com/sharkdp/bat#installation)"
   tool_ok fd;     check $? "fd (busca de arquivos)" "$(how fd https://github.com/sharkdp/fd#installation)"
+  tool_ok rg;     check $? "ripgrep (busca de texto nos arquivos)" "$(how ripgrep https://github.com/BurntSushi/ripgrep#installation)"
+  tool_ok tldr;   check $? "tldr (exemplos de uso dos comandos)" "$(how tldr https://github.com/tldr-pages/tlrc#installation)"
 fi
 if [ "$TMUX_DONE" = 1 ]; then
   has python3; check $? "Python (guia de atalhos do tmux)" "$(how python3 https://www.python.org/downloads/)"
@@ -727,6 +729,7 @@ if [ "$ZSH_DONE" = 1 ]; then
   [ "$KITTY_DONE" = 1 ] || info "Feche e abra o terminal, ou digite ${B}exec zsh${N}."
   [ "${SHELL_CHANGED:-0}" = 1 ] && info "Se o Zsh não abrir sozinho, saia da sua sessão do sistema e entre de novo."
   info "${B}Ctrl+R${N} busca comandos antigos e ${B}→${N} aceita a sugestão."
+  has tldr && info "${B}tldr <comando>${N} mostra exemplos de uso, como em tldr tar."
 fi
 if [ "$TMUX_DONE" = 1 ]; then
   info "Digite ${B}tmux${N}. Lá dentro, ${B}Alt+P${N} abre a paleta e ${B}Ctrl+B${N} seguido de ${B}?${N} mostra os atalhos."

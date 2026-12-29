@@ -80,6 +80,9 @@ unset _fd _bat
 # zoxide: z <trecho> pula para uma pasta frequente; zi abre a busca.
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
+# Desfaz o último commit e mantém as alterações preparadas.
+alias gundo='git reset --soft HEAD~1'
+
 # Ajustes pessoais e específicos desta máquina.
 [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
 true

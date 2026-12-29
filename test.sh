@@ -114,7 +114,7 @@ function hex(s, n) { return length(s) == n && s !~ /[^0-9a-f]/ }
   }
 }
 END {
-  n = split("fzf eza zoxide bat fd kitty", t, " ")
+  n = split("fzf eza zoxide bat fd rg tldr kitty", t, " ")
   for (i = 1; i <= n; i++) {
     if (!((t[i] " x86_64") in visto)) erro("falta " t[i] " x86_64")
     if (!((t[i] " aarch64") in visto)) erro("falta " t[i] " aarch64")
@@ -137,11 +137,11 @@ if has zsh; then
     echo 'MT_LOCAL=carregado' > "$T/.zshrc.local"
     # O fzf exige um terminal de verdade, então o zsh roda dentro do tmux.
     HOME=$T ZSH_DISABLE_COMPFIX=true tmux -L "$SOCK" -f /dev/null new-session -d \
-      "zsh -ic 'print -r -- \$MT_LOCAL \$SAVEHIST \$(whence -w gst)' >$T/out 2>$T/err; touch $T/done"
+      "zsh -ic 'print -r -- \$MT_LOCAL \$SAVEHIST \$(whence -w gst) \$(whence -w gundo)' >$T/out 2>$T/err; touch $T/done"
     for _ in $(seq 60); do [ -e "$T/done" ] && break; sleep 0.25; done
     tmux -L "$SOCK" kill-server 2>/dev/null || true
     [ ! -s "$T/err" ] || fail "zsh: $(cat "$T/err")"
-    [ "$(cat "$T/out")" = 'carregado 50000 gst: alias' ] || fail "zsh respondeu: $(cat "$T/out")"
+    [ "$(cat "$T/out")" = 'carregado 50000 gst: alias gundo: alias' ] || fail "zsh respondeu: $(cat "$T/out")"
   else
     skip "carga do zsh (falta ~/.oh-my-zsh ou tmux)"
   fi
