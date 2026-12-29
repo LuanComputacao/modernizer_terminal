@@ -7,7 +7,7 @@ Configurações prontas para **Zsh**, **tmux** e **kitty**, com tema Dracula, pa
 Abra o terminal e cole estes comandos:
 
 ```bash
-git clone <url-deste-repositório> modernizer-terminal
+git clone https://github.com/LuanComputacao/modernizer_terminal.git modernizer-terminal
 cd modernizer-terminal
 ./install.sh
 ```
@@ -31,15 +31,31 @@ Se o comando `git` não existir, instale-o antes com `sudo apt install git` (Ubu
 ./install.sh zsh kitty         # combina módulos
 ./install.sh --yes             # aceita tudo sem perguntar
 ./install.sh --skip-packages   # não instala pacotes do sistema
+./install.sh --version         # mostra a versão do instalador
 ```
+
+Rode o instalador com o seu usuário comum, sem `sudo`. Ele pede a senha quando precisar.
+
+Fora de um terminal interativo, como em CI, Docker ou `ssh host comando`, a opção `--yes` é obrigatória.
 
 Para atualizar as configurações, rode `git pull` e `./install.sh` de novo.
 
 ### Sistemas suportados
 
-A instalação automática funciona em distribuições baseadas em Debian/Ubuntu (22.04 ou mais novo), Fedora e Arch, incluindo o WSL. Em outras distribuições Linux, o instalador aproveita o que já existe e indica o que instalar.
+A instalação automática funciona no Debian 12 ou mais novo, no Ubuntu 22.04 ou mais novo, no Fedora e no Arch, incluindo o WSL. Em outras distribuições Linux, o instalador aproveita o que já existe e indica o que instalar.
 
-Sem argumentos, o kitty só é instalado em um desktop Linux. No WSL, use o Windows Terminal.
+- **Versões mínimas:** tmux 3.2, fzf 0.48 e kitty 0.46. O instalador baixa o fzf e o kitty quando for preciso. Se o tmux for antigo, atualize-o antes.
+- **Arquiteturas:** os downloads automáticos funcionam em x86_64 e aarch64.
+- **Download:** cerca de 200 MB na instalação completa, sem contar os pacotes do sistema.
+
+Os binários e o kitty baixados pelo instalador têm versão fixa, e a integridade de cada arquivo é conferida por SHA-256.
+
+Sem argumentos, o kitty só é instalado em um desktop Linux.
+
+No WSL, use o Windows Terminal e instale a fonte manualmente no Windows:
+
+1. No PowerShell, rode `winget install DEVCOM.JetBrainsMonoNerdFont`.
+2. No Windows Terminal, abra Configurações > seu perfil > Aparência e escolha `JetBrainsMono Nerd Font Mono`.
 
 ## Zsh
 
@@ -84,7 +100,7 @@ A paleta lista todo atalho que tenha uma nota. Para incluir um atalho seu, use `
 | `Ctrl+Shift+C` / `V` | Copiar / colar |
 | `Ctrl+Shift+=` / `-` | Aumentar / diminuir a fonte |
 
-O instalador define o kitty como terminal padrão no GNOME, KDE, Cinnamon, MATE e XFCE. Em outros ambientes, ele grava `~/.config/xdg-terminals.list` e mostra como criar o atalho. Para conferir esses ajustes, rode `./desktop.sh --check`.
+O instalador define o kitty como terminal padrão no GNOME, KDE, Cinnamon, MATE e XFCE, mas só se o kitty conseguir abrir. Em outros ambientes, ele grava `~/.config/xdg-terminals.list` e mostra como criar o atalho. Para conferir esses ajustes, rode `./desktop.sh --check`.
 
 ### Fontes e ícones
 
@@ -108,14 +124,139 @@ Guarde seus ajustes nestes arquivos. O instalador não mexe neles.
 | tmux | `~/.tmux.conf.local` |
 | kitty | `~/.config/kitty/local.conf` |
 
+O `~/.tmux.conf.local` é carregado depois do tema, então o que estiver nele prevalece. Por isso, as opções `@dracula-*` e `@plugin` chegam tarde demais e não funcionam nesse arquivo.
+
 ## Desfazer
 
-Remova os arquivos instalados e devolva ao lugar os que estão em `~/.modernizer-terminal-backup/<data>/`.
+O estado anterior à primeira instalação fica em `~/.modernizer-terminal-backup/original/`:
+
+- As cópias dos seus arquivos ficam no mesmo caminho que tinham na sua pasta pessoal. Por exemplo, `~/.zshrc` está em `original/.zshrc`.
+- `ausentes.txt` lista os arquivos que não existiam antes.
+- `shell-anterior.txt` guarda o seu shell antigo, se o instalador o tiver trocado.
+
+### Voltar ao shell anterior
+
+Cole este comando. Se ele pedir sua senha, digite e aperte `Enter`.
+
+```bash
+s=~/.modernizer-terminal-backup/original/shell-anterior.txt
+if [ -s "$s" ]; then chsh -s "$(< "$s")"; else echo "O instalador não trocou o seu shell."; fi
+```
+
+### Restaurar as configurações
+
+Cole o bloco inteiro no terminal. Ele devolve os seus arquivos antigos e apaga os que o instalador criou. Qualquer mudança que você tenha feito nesses arquivos depois da instalação será perdida. Os [ajustes pessoais](#ajustes-pessoais) continuam onde estão.
+
+```bash
+bash <<'EOF'
+b="$HOME/.modernizer-terminal-backup/original"
+[ -d "$b" ] || { echo "Não encontrei o backup em $b"; exit 1; }
+k="${XDG_CONFIG_HOME:-$HOME/.config}"
+k="${k%/}"; k="${k#"$HOME"/}/kitty"
+{ find "$b" \( -type f -o -type l \) -printf '%P\n'; cat "$b/ausentes.txt" 2>/dev/null; } |
+while IFS= read -r f; do
+  case "$f" in
+    ""|ausentes.txt|shell-anterior.txt) continue ;;
+    /*|../*|*/../*|*/..) echo "Ignorado: $f"; continue ;;
+    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/fonts.conf) ;;
+    *) echo "Ignorado: $f"; continue ;;
+  esac
+  d="$HOME/$f"
+  if [ -f "$b/$f" ] || [ -L "$b/$f" ]; then
+    mkdir -p "$(dirname "$d")" && rm -f "$d" && cp -aT "$b/$f" "$d" && echo "Restaurado: ~/$f" || echo "Falhou: ~/$f"
+  elif [ -f "$d" ] || [ -L "$d" ]; then
+    rm -f "$d" && echo "Removido: ~/$f" || echo "Falhou: ~/$f"
+  fi
+done
+EOF
+```
+
+Depois, feche o tmux e o terminal e abra de novo. Se o shell mudou, saia da sessão do sistema e entre outra vez.
+
+Se aparecer `Ignorado`, aquele arquivo estava fora da sua pasta pessoal ou em um local inesperado, e nada foi alterado nele. Isso acontece, por exemplo, quando `XDG_CONFIG_HOME` aponta para fora da pasta pessoal. Nesse caso, restaure o arquivo à mão.
+
+O backup continua guardado. Quando tiver certeza de que está tudo certo, você pode apagá-lo com `rm -rf ~/.modernizer-terminal-backup`. Assim, uma nova instalação guarda o estado atual.
+
+### Terminal padrão e atalho
+
+Para desfazer o atalho `Ctrl+Alt+T`, abra as configurações de teclado do seu ambiente gráfico e remova o atalho que abre o kitty.
+
+No KDE, Cinnamon, MATE e XFCE, escolha outro terminal na área de aplicativos padrão das configurações. No GNOME, que não tem essa opção, estes comandos voltam ao terminal padrão do sistema:
+
+```bash
+gsettings reset org.gnome.desktop.default-applications.terminal exec
+gsettings reset org.gnome.desktop.default-applications.terminal exec-arg
+```
+
+Em qualquer ambiente, tire também o kitty da lista de terminais preferidos:
+
+```bash
+find ~/.config -maxdepth 1 -name '*xdg-terminals.list' -exec sed -i '/^kitty\.desktop$/d' {} +
+```
+
+### Remover o que sobrou (opcional)
+
+Pacotes do sistema, complementos (plugins), fontes e binários continuam instalados. Remova só o que você não usava antes do Modernizer Terminal e não quer mais.
+
+**Complementos do Zsh e do tmux:**
+
+```bash
+rm -rf ~/.oh-my-zsh ~/.tmux/plugins
+```
+
+**Fontes:**
+
+```bash
+rm -rf ~/.local/share/fonts/{JetBrainsMono,FiraCode,CaskaydiaCove,Iosevka,VictorMono,MonaspiceNe,Symbols}NerdFont
+fc-cache -f
+```
+
+**Binários:**
+
+```bash
+rm -f ~/.local/bin/{fzf,eza,zoxide,bat,fd}
+```
+
+**kitty baixado pelo instalador** (troque antes o terminal padrão):
+
+```bash
+rm -rf ~/.local/kitty.app
+rm -f ~/.local/bin/kitty ~/.local/bin/kitten ~/.local/share/applications/kitty.desktop
+```
+
+**Pacotes do sistema:** use o gerenciador da sua distribuição, por exemplo `sudo apt remove tmux` (Ubuntu/Debian), `sudo dnf remove tmux` (Fedora) ou `sudo pacman -R tmux` (Arch). Troque `tmux` pelo pacote desejado e leia a lista do que será removido antes de confirmar. Só remova o `zsh` depois de voltar ao shell anterior.
 
 ## Testes
 
 ```bash
-./test.sh
+./test.sh            # avisa quais testes foram pulados
+./test.sh --strict   # falha se algum teste for pulado
 ```
 
-Os testes rodam em uma pasta temporária e não alteram as suas configurações.
+Os testes rodam em uma pasta temporária e não alteram as suas configurações. A cada push, o GitHub Actions roda o ShellCheck e os testes.
+
+### Manutenção
+
+`./update-deps.sh` atualiza as versões fixadas em `deps.lock`. Ele precisa do `jq`.
+
+Para lançar uma versão, atualize `VERSION` em `install.sh`, faça o commit e envie uma tag `vX.Y.Z` com o mesmo número. Por exemplo, para `VERSION=1.1.0`:
+
+```bash
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+A tag faz o GitHub Actions testar a instalação completa no Ubuntu 22.04, no Debian 12, no Fedora e no Arch e publicar a release.
+
+## Licença e créditos
+
+O Modernizer Terminal usa a [licença MIT](LICENSE). Os arquivos de terceiros incluídos, [`kitty/dracula.conf`](kitty/dracula.conf) (do [Dracula para kitty](https://github.com/dracula/kitty)) e [`zsh/p10k.zsh`](zsh/p10k.zsh) (do [Powerlevel10k](https://github.com/romkatv/powerlevel10k)), mantêm as licenças e os créditos originais, que estão escritos nos próprios arquivos.
+
+O instalador baixa estes projetos, cada um com a sua própria licença:
+
+- **MIT:** [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh), [Powerlevel10k](https://github.com/romkatv/powerlevel10k), [fzf-tab](https://github.com/Aloxaf/fzf-tab), [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), [TPM](https://github.com/tmux-plugins/tpm), [Dracula para tmux](https://github.com/dracula/tmux), [fzf](https://github.com/junegunn/fzf) e [zoxide](https://github.com/ajeetdsouza/zoxide)
+- **MIT ou Apache 2.0:** [bat](https://github.com/sharkdp/bat) e [fd](https://github.com/sharkdp/fd)
+- **BSD de 3 cláusulas:** [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting)
+- **GPL 3.0:** [kitty](https://github.com/kovidgoyal/kitty)
+- **EUPL 1.2:** [eza](https://github.com/eza-community/eza)
+- **[Várias licenças](https://github.com/ryanoasis/nerd-fonts/blob/master/LICENSE):** [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts)
