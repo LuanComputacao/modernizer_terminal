@@ -28,6 +28,8 @@ pin() {
       fzf) file="fzf-$v-linux_$go.tar.gz" ;;
       eza) if [ "$arch" = x86_64 ]; then file=eza_x86_64-unknown-linux-musl.tar.gz; else file=eza_aarch64-unknown-linux-gnu.tar.gz; fi ;;
       zoxide) file="zoxide-$v-$arch-unknown-linux-musl.tar.gz" ;;
+      rg) file="ripgrep-$tag-$arch-unknown-linux-musl.tar.gz" ;;
+      tldr) file="tlrc-$tag-$arch-unknown-linux-musl.tar.gz" ;;
       kitty) file="kitty-$v-${arch/aarch64/arm64}.txz" ;;
       *) file="$name-$tag-$arch-unknown-linux-musl.tar.gz" ;;
     esac
@@ -53,6 +55,8 @@ pin eza eza-community/eza
 pin zoxide ajeetdsouza/zoxide
 pin bat sharkdp/bat
 pin fd sharkdp/fd
+pin rg BurntSushi/ripgrep
+pin tldr tldr-pages/tlrc
 pin kitty kovidgoyal/kitty
 
 commit="${1:-$(git ls-remote https://github.com/dracula/tmux HEAD | cut -f1)}"

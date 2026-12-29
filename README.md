@@ -24,6 +24,24 @@ Ele faz tudo sozinho:
 
 Se o comando `git` não existir, instale-o antes com `sudo apt install git` (Ubuntu/Debian), `sudo dnf install git` (Fedora) ou `sudo pacman -S git` (Arch).
 
+### Como é a instalação
+
+![Tela inicial do instalador no terminal](docs/imagens/instalacao-inicio.png)
+
+<details>
+<summary>Escolha da fonte</summary>
+
+![Escolha da fonte durante a instalação](docs/imagens/instalacao-fonte.png)
+
+</details>
+
+<details>
+<summary>Fim da instalação</summary>
+
+![Tela final do instalador no terminal](docs/imagens/instalacao-fim.png)
+
+</details>
+
 ### Opções
 
 ```bash
@@ -58,9 +76,70 @@ No WSL, use o Windows Terminal e instale a fonte manualmente no Windows:
 1. No PowerShell, rode `winget install DEVCOM.JetBrainsMonoNerdFont`.
 2. No Windows Terminal, abra Configurações > seu perfil > Aparência e escolha `JetBrainsMono Nerd Font Mono`.
 
+## O que é instalado
+
+Cada módulo traz os itens abaixo. O que já estiver instalado é aproveitado, com as exceções descritas em [Sistemas suportados](#sistemas-suportados).
+
+**Zsh**
+
+| Item | O que faz |
+|---|---|
+| [Zsh](https://sourceforge.net/p/zsh/code/ci/master/tree/) | Shell que interpreta os comandos digitados no terminal. |
+| [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh) | Organiza a configuração, os temas e os complementos do Zsh. |
+| [Powerlevel10k](https://github.com/romkatv/powerlevel10k) | Tema do prompt, com ícones e o estado do Git. |
+| [fzf-tab](https://github.com/Aloxaf/fzf-tab) | Adiciona busca e prévia ao completar com `Tab`. |
+| [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions) | Sugere comandos do histórico enquanto você digita. |
+| [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting) | Colore os comandos e destaca erros de digitação. |
+| [git](https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/git) | Complemento do Oh My Zsh com atalhos para comandos do Git. |
+| [sudo](https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/sudo) | Complemento do Oh My Zsh que adiciona `sudo` com `Esc Esc`. |
+| [command-not-found](https://github.com/ohmyzsh/ohmyzsh/tree/master/plugins/command-not-found) | Complemento do Oh My Zsh que indica o pacote de um comando ausente, quando o sistema oferece esse recurso. |
+
+**tmux**
+
+| Item | O que faz |
+|---|---|
+| [tmux](https://github.com/tmux/tmux) | Divide o terminal em abas e painéis e mantém as sessões abertas. |
+| [TPM](https://github.com/tmux-plugins/tpm) | Gerencia e carrega os complementos do tmux. |
+| [Dracula para tmux](https://github.com/dracula/tmux) | Aplica o tema Dracula e mostra CPU, memória, bateria e hora. |
+
+O projeto também traz três recursos próprios: a [paleta de comandos](tmux/palette.sh), que busca e executa ações; o [guia de atalhos](tmux/cheatsheet.txt), aberto pelo [visualizador](tmux/show-cheatsheet.sh); e o [estilo das abas](tmux/tab-style.sh).
+
+**kitty**
+
+| Item | O que faz |
+|---|---|
+| [kitty](https://github.com/kovidgoyal/kitty) | Aplicativo de terminal rápido, com abas e painéis. |
+| [Dracula para kitty](https://github.com/dracula/kitty) | Aplica as cores do tema Dracula ao kitty. |
+| [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) | Fontes com os ícones usados no prompt e nas listagens. |
+
+As fontes também são instaladas sem o kitty quando você usa um desktop Linux, fora do WSL.
+
+**Ferramentas de terminal**
+
+| Item | O que faz |
+|---|---|
+| [fzf](https://github.com/junegunn/fzf) | Busca interativa no histórico, nos arquivos e na paleta do tmux. |
+| [eza](https://github.com/eza-community/eza) | Lista arquivos com cores e ícones no lugar do `ls`. |
+| [zoxide](https://github.com/ajeetdsouza/zoxide) | Leva você a pastas frequentes com parte do nome. |
+| [bat](https://github.com/sharkdp/bat) | Mostra o conteúdo dos arquivos com cores no lugar do `cat`. |
+| [fd](https://github.com/sharkdp/fd) | Encontra arquivos e pastas rapidamente. |
+| [ripgrep](https://github.com/BurntSushi/ripgrep) | Busca texto dentro dos arquivos com o comando `rg`. |
+| [tldr (tlrc)](https://github.com/tldr-pages/tlrc) | Mostra exemplos práticos de uso dos comandos. |
+
+Essas ferramentas vêm com o módulo Zsh. O módulo tmux, sozinho, instala apenas o fzf. Conforme o sistema, o instalador também adiciona pacotes de apoio, como `curl`, `python3` e `wl-clipboard` ou `xclip`.
+
 ## Zsh
 
 Oh My Zsh com Powerlevel10k, autossugestões, realce de sintaxe e histórico de 50 mil comandos.
+
+![Prompt do Zsh com informações do Git, ícones e sugestão de comando](docs/imagens/zsh-prompt.png)
+
+<details>
+<summary>Busca de arquivos</summary>
+
+![Busca de arquivos no Zsh com prévia do conteúdo](docs/imagens/zsh-busca.png)
+
+</details>
 
 | Atalho ou comando | Ação |
 |---|---|
@@ -73,8 +152,37 @@ Oh My Zsh com Powerlevel10k, autossugestões, realce de sintaxe e histórico de 
 | `z <trecho>` / `zi` | Pular para uma pasta frequente |
 | `ls`, `ll`, `la`, `lt` | Listagens com `eza` |
 | `cat` | Mostrar arquivos com `bat` |
+| `rg <texto>` | Buscar texto dentro dos arquivos |
+| `tldr <comando>` | Ver exemplos práticos de um comando |
+
+### Atalhos do Git
+
+| Atalho | Comando |
+|---|---|
+| `gst` | `git status` |
+| `gco <branch>` / `gcb <branch>` | Trocar de branch / criar um branch |
+| `gcmsg "mensagem"` | `git commit -m` |
+| `gp` / `gl` | `git push` / `git pull` |
+| `glog` | Histórico resumido, com gráfico |
+| `gundo` | Desfazer o último commit e manter as alterações |
 
 ## tmux
+
+![tmux com abas e painéis](docs/imagens/tmux-paineis.png)
+
+<details>
+<summary>Paleta de comandos</summary>
+
+![Paleta de comandos do tmux](docs/imagens/tmux-paleta.png)
+
+</details>
+
+<details>
+<summary>Guia de atalhos</summary>
+
+![Guia de atalhos do tmux](docs/imagens/tmux-atalhos.png)
+
+</details>
 
 | Atalho | Ação |
 |---|---|
@@ -90,6 +198,15 @@ Oh My Zsh com Powerlevel10k, autossugestões, realce de sintaxe e histórico de 
 A paleta lista todo atalho que tenha uma nota. Para incluir um atalho seu, use `bind -N "Descrição" ...`.
 
 ## kitty
+
+![kitty com abas e a paleta de comandos aberta](docs/imagens/kitty-paleta.png)
+
+<details>
+<summary>Seletor de fontes</summary>
+
+![Seletor de fontes do kitty](docs/imagens/kitty-fontes.png)
+
+</details>
 
 | Atalho | Ação |
 |---|---|
@@ -215,7 +332,7 @@ fc-cache -f
 **Binários:**
 
 ```bash
-rm -f ~/.local/bin/{fzf,eza,zoxide,bat,fd}
+rm -f ~/.local/bin/{fzf,eza,zoxide,bat,fd,rg,tldr}
 ```
 
 **kitty baixado pelo instalador** (troque antes o terminal padrão):
@@ -257,7 +374,8 @@ O Modernizer Terminal usa a [licença MIT](LICENSE). Os arquivos de terceiros in
 
 O instalador baixa estes projetos, cada um com a sua própria licença:
 
-- **MIT:** [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh), [Powerlevel10k](https://github.com/romkatv/powerlevel10k), [fzf-tab](https://github.com/Aloxaf/fzf-tab), [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), [TPM](https://github.com/tmux-plugins/tpm), [Dracula para tmux](https://github.com/dracula/tmux), [fzf](https://github.com/junegunn/fzf) e [zoxide](https://github.com/ajeetdsouza/zoxide)
+- **MIT:** [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh), [Powerlevel10k](https://github.com/romkatv/powerlevel10k), [fzf-tab](https://github.com/Aloxaf/fzf-tab), [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), [TPM](https://github.com/tmux-plugins/tpm), [Dracula para tmux](https://github.com/dracula/tmux), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide) e [tlrc](https://github.com/tldr-pages/tlrc) (cliente do `tldr`)
+- **MIT ou Unlicense:** [ripgrep](https://github.com/BurntSushi/ripgrep)
 - **MIT ou Apache 2.0:** [bat](https://github.com/sharkdp/bat) e [fd](https://github.com/sharkdp/fd)
 - **BSD de 3 cláusulas:** [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting)
 - **GPL 3.0:** [kitty](https://github.com/kovidgoyal/kitty)
