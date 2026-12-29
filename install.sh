@@ -2,7 +2,7 @@
 # Instalador guiado do Modernizer Terminal. Pode ser executado de novo.
 set -Euo pipefail
 
-VERSION=1.0.0
+VERSION=1.1.0
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.modernizer-terminal-backup/$STAMP"
@@ -482,7 +482,7 @@ Depois rode: ./install.sh tmux"
       locked dracula-tmux any || die "O commit do tema Dracula não está no deps.lock." "Baixe o projeto completo de novo e rode ./install.sh."
     fi
     plugin "o tema Dracula do tmux" dracula/tmux "$HOME/.tmux/plugins/tmux" "${DEP_VER:-}"
-    for f in palette.sh tab-style.sh show-cheatsheet.sh cheatsheet.txt; do
+    for f in palette.sh tab-style.sh show-cheatsheet.sh cheatsheet.txt cheatsheet.en.txt; do
       install_file "tmux/$f" "$HOME/.tmux/$f"
     done
     install_file tmux/tmux.conf "$HOME/.tmux.conf"
@@ -633,6 +633,8 @@ if wants kitty; then
 
   if has kitty; then
     install_file kitty/dracula.conf "$KITTY_CFG/dracula.conf"
+    install_file kitty/palette.py "$KITTY_CFG/palette.py"
+    install_file kitty/tab_bar.py "$KITTY_CFG/tab_bar.py"
     install_file kitty/kitty.conf "$KITTY_CFG/kitty.conf"
     ok "Configuração do kitty aplicada"
     KITTY_DONE=1
