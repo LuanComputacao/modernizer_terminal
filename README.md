@@ -220,6 +220,8 @@ A paleta lista todo atalho que tenha uma nota. Para incluir um atalho seu, use `
 
 Na paleta, muitos atalhos aparecem com `kitty_mod`, que por padrão é `Ctrl+Shift`. A [dica no topo da paleta](kitty/palette.py) mostra a combinação em uso, mesmo se você a trocar em `local.conf`.
 
+As [abas do kitty](kitty/tab_bar.py) ficam separadas por um espaço e têm cantos pixelados com símbolos do Nerd Fonts.
+
 O instalador define o kitty como terminal padrão no GNOME, KDE, Cinnamon, MATE e XFCE, mas só se o kitty conseguir abrir. Em outros ambientes, ele grava `~/.config/xdg-terminals.list` e mostra como criar o atalho. Para conferir esses ajustes, rode `./desktop.sh --check`.
 
 ### Fontes e ícones
@@ -284,7 +286,7 @@ while IFS= read -r f; do
   case "$f" in
     ""|ausentes.txt|shell-anterior.txt) continue ;;
     /*|../*|*/../*|*/..) echo "Ignorado: $f"; continue ;;
-    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|.tmux/cheatsheet.en.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/palette.py|"$k"/fonts.conf) ;;
+    .zshrc|.p10k.zsh|.tmux.conf|.tmux/palette.sh|.tmux/tab-style.sh|.tmux/show-cheatsheet.sh|.tmux/cheatsheet.txt|.tmux/cheatsheet.en.txt|"$k"/kitty.conf|"$k"/dracula.conf|"$k"/palette.py|"$k"/tab_bar.py|"$k"/fonts.conf) ;;
     *) echo "Ignorado: $f"; continue ;;
   esac
   d="$HOME/$f"

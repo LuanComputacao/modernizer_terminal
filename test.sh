@@ -366,7 +366,7 @@ else
 fi
 
 if has kitty; then
-  cp "$REPO"/kitty/*.conf "$REPO/kitty/palette.py" "$T/.config/kitty/"
+  cp "$REPO"/kitty/*.conf "$REPO"/kitty/*.py "$T/.config/kitty/"
   echo 'font_size 13.0' > "$T/.config/kitty/local.conf"
   echo 'font_family Iosevka Nerd Font Mono' > "$T/.config/kitty/fonts.conf"
   kitty +runpy "
@@ -377,6 +377,8 @@ assert not bad, bad
 assert o.font_size == 13.0 and o.scrollback_lines == 10000
 assert 'Iosevka' in str(o.font_family), o.font_family
 assert o.env.get('EZA_ICONS_AUTO') == '1' and o.symbol_map
+import runpy
+assert o.tab_bar_style == 'custom' and callable(runpy.run_path('$T/.config/kitty/tab_bar.py')['draw_tab'])
 assert str(o.background) == 'Color(40, 42, 54)' or tuple(o.background) == (40, 42, 54), o.background
 " || fail "kitty.conf"
   # A dica do kitty_mod abre a paleta, no idioma certo, e o atalho continua listado como command_palette.
