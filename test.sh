@@ -122,6 +122,9 @@ END {
   if (!(("dracula-tmux any") in visto)) erro("falta dracula-tmux")
   exit ruim
 }' "$REPO/deps.lock" || fail "deps.lock"
+eval "$(sed -n '/^kitty_outdated()/,/^}/p' "$REPO/install.sh")"
+kitty_outdated 0.48.2 0.51.1 && kitty_outdated 0.9.0 0.51.1 || fail "kitty antigo não seria atualizado"
+! kitty_outdated 0.51.1 0.51.1 && ! kitty_outdated 0.52.0 0.51.1 && ! kitty_outdated 0.48.0 "" || fail "kitty seria atualizado sem necessidade"
 ok "instalador e deps.lock"
 
 if has zsh; then

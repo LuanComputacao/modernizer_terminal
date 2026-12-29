@@ -561,6 +561,10 @@ kitty_old() {
   minor="$(kitty --version 2>/dev/null | sed -n 's/^kitty 0\.\([0-9]*\).*/\1/p')"
   [ -n "$minor" ] && [ "$minor" -lt 46 ]   # a paleta de comandos chegou no kitty 0.46
 }
+# kitty_outdated <instalada> <fixada>: verdadeiro só se a instalada for mais antiga.
+kitty_outdated() {
+  [ -n "$1" ] && [ -n "$2" ] && [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | head -n 1)" = "$1" ]
+}
 
 # get_kitty: testa a versão nova ao lado da antiga e só então faz a troca.
 get_kitty() {
@@ -584,12 +588,22 @@ if wants kitty; then
   step "Configurando o kitty"
   APP="$HOME/.local/kitty.app" KITTY_NEW=0
   version="$(kitty --version 2>/dev/null || true)"
-  if [ -z "$version" ] || kitty_old; then
+  installed="$(printf '%s' "$version" | sed -n 's/^kitty \([0-9][0-9.]*\).*/\1/p')"
+  pinned=""; locked kitty >/dev/null && pinned="${DEP_VER#v}"
+  if [ -z "$version" ]; then
     info "O download tem cerca de 45 MB."
     run "Baixando o kitty" get_kitty || true
     KITTY_NEW=1
+  elif kitty_old || kitty_outdated "$installed" "$pinned"; then
+    info "Seu kitty ($installed) está desatualizado. O download tem cerca de 45 MB."
+    if ! run "Atualizando o kitty${pinned:+ para $pinned}" get_kitty; then
+      warn "Não consegui atualizar o kitty. Mantive a versão $installed."
+      # Abaixo de 0.46 a pendência é registrada mais adiante.
+      kitty_old || todo "Atualizar o kitty para $pinned" "Rode ./install.sh kitty de novo ou veja https://sw.kovidgoyal.net/kitty/binary/"
+    fi
+    KITTY_NEW=1
   else
-    ok "O kitty já está instalado"
+    ok "O kitty ${installed:+$installed }já está instalado e atualizado"
   fi
 
   # Se a versão oficial não funcionar neste sistema, usa a da distribuição.

@@ -44,7 +44,8 @@ Para atualizar as configurações, rode `git pull` e `./install.sh` de novo.
 
 A instalação automática funciona no Debian 12 ou mais novo, no Ubuntu 22.04 ou mais novo, no Fedora e no Arch, incluindo o WSL. Em outras distribuições Linux, o instalador aproveita o que já existe e indica o que instalar.
 
-- **Versões mínimas:** tmux 3.2, fzf 0.48 e kitty 0.46. O instalador baixa o fzf e o kitty quando for preciso. Se o tmux for antigo, atualize-o antes.
+- **Versões mínimas:** tmux 3.2, fzf 0.48 e kitty 0.46. O instalador baixa o fzf quando for preciso. Se o tmux for antigo, atualize-o antes.
+- **kitty:** o instalador baixa o kitty se ele não estiver instalado e o atualiza se a sua versão for mais antiga que a fixada em `deps.lock`. Versões mais novas são mantidas.
 - **Arquiteturas:** os downloads automáticos funcionam em x86_64 e aarch64.
 - **Download:** cerca de 200 MB na instalação completa, sem contar os pacotes do sistema.
 
