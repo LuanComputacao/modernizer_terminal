@@ -418,7 +418,20 @@ if tuple(version) >= (0, 46):
         assert dica['key'] == 'kitty_mod = Ctrl+Shift', dica
         pal = [b['key'] for bs in cats.values() for b in bs if b['action'] == 'command_palette']
         assert pal == ['ctrl+shift+f3'], pal
-" || fail "dica do kitty_mod na paleta"
+        # Os splits ficam logo abaixo da dica e ativam o layout splits antes de agir.
+        d = k['add_hint'](k['add_splits'](collect_keys_data(opts), opts.enabled_layouts, lang), 'Ctrl+Shift', lang)
+        assert d['category_order'][''][:2] == [titulo, k['TEXTS'][lang]['splits_title']], d['category_order']
+        splits = d['modes'][''][d['category_order'][''][1]]
+        assert splits[0]['action_display'] == {'pt': 'Split lado a lado', 'en': 'Split side by side'}[lang], splits
+        assert [b['key'] for b in splits] == ['kitty_mod+d', 'kitty_mod+i', 'kitty_mod+y'], splits
+        todos = [b['definition'] for bs in d['modes'][''].values() for b in bs]
+        assert all(todos.count(b['definition']) == 1 for b in splits), splits
+        assert all(d['modes'][''][c] for c in d['category_order'][''])
+        for b, fim in zip(splits, ['--location=vsplit --cwd=current', '--location=hsplit --cwd=current', 'layout_action rotate'], strict=True):
+            assert b['definition'].startswith('combine : goto_layout splits : ') and b['definition'].endswith(fim), b
+            assert b['alias'] and len(opts.alias_map.resolve_aliases(b['definition'])) == 2, b
+    assert len(k['add_splits'](collect_keys_data(opts), ['tall'])['category_order']['']) == len(collect_keys_data(opts)['category_order'][''])
+" || fail "dica do kitty_mod e splits na paleta"
   ok "kitty"
 else
   skip "kitty (kitty não instalado)"

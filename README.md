@@ -242,10 +242,15 @@ Paleta de comandos &nbsp;<b><kbd>Ctrl+Shift+F3</kbd></b>
 | `Ctrl+Shift+F4` | Trocar a fonte |
 | `Ctrl+Shift+T` | Nova aba |
 | `Ctrl+Shift+Enter` | Novo painel |
+| `Ctrl+Shift+D` | Dividir a tela lado a lado |
+| `Ctrl+Shift+I` | Dividir a tela em cima/embaixo |
+| `Ctrl+Shift+Y` | Girar a divisão |
 | `Ctrl+Shift+C` / `V` | Copiar / colar |
 | `Ctrl+Shift+=` / `-` | Aumentar / diminuir a fonte |
 
 Na paleta, muitos atalhos aparecem com `kitty_mod`, que por padrão é `Ctrl+Shift`. A [dica no topo da paleta](kitty/palette.py) mostra a combinação em uso, mesmo se você a trocar em `local.conf`.
+
+As opções de dividir a tela e girar a divisão também estão na paleta: busque por `split`. O painel criado por elas abre na mesma pasta do atual.
 
 As [abas do kitty](kitty/tab_bar.py) ficam separadas por um espaço e têm cantos pixelados com símbolos do Nerd Fonts.
 
@@ -259,7 +264,7 @@ Os ícones do `eza` já vêm ligados no kitty e no tmux. No kitty, eles usam a f
 
 ## Idioma
 
-A paleta de comandos e o [guia de atalhos](tmux/cheatsheet.en.txt) do tmux, assim como a dica na paleta do kitty, seguem o idioma do sistema. Há textos em português e em inglês; para qualquer outro idioma, é usado o inglês.
+A paleta de comandos e o [guia de atalhos](tmux/cheatsheet.en.txt) do tmux, assim como a dica e as opções de split na paleta do kitty, seguem o idioma do sistema. Há textos em português e em inglês; para qualquer outro idioma, é usado o inglês.
 
 O restante da paleta do kitty continua em inglês, porque o kitty não oferece traduções.
 
