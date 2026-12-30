@@ -248,7 +248,7 @@ Paleta de comandos &nbsp;<b><kbd>Ctrl+Shift+F3</kbd></b>
 | `Ctrl+Shift+C` / `V` | Copiar / colar |
 | `Ctrl+Shift+=` / `-` | Aumentar / diminuir a fonte |
 
-Na paleta, muitos atalhos aparecem com `kitty_mod`, que por padrão é `Ctrl+Shift`. A [dica no topo da paleta](kitty/palette.py) mostra a combinação em uso, mesmo se você a trocar em `local.conf`.
+A paleta abre centralizada na janela do kitty, por cima dos painéis. Na paleta, muitos atalhos aparecem com `kitty_mod`, que por padrão é `Ctrl+Shift`. A [dica no topo da paleta](kitty/palette.py) mostra a combinação em uso, mesmo se você a trocar em `local.conf`.
 
 As opções de dividir a tela e girar a divisão também estão na paleta: busque por `split`. O painel criado por elas abre na mesma pasta do atual.
 

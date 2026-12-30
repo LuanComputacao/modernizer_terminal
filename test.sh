@@ -431,7 +431,21 @@ if tuple(version) >= (0, 46):
             assert b['definition'].startswith('combine : goto_layout splits : ') and b['definition'].endswith(fim), b
             assert b['alias'] and len(opts.alias_map.resolve_aliases(b['definition'])) == 2, b
     assert len(k['add_splits'](collect_keys_data(opts), ['tall'])['category_order']['']) == len(collect_keys_data(opts)['category_order'][''])
-" || fail "dica do kitty_mod e splits na paleta"
+    # A caixa da paleta fica no centro, cabe na área e some em janelas minúsculas.
+    box = k['centered_box']
+    assert box((0, 0, 2000, 1000), (10, 20)) == (500, 220, 100, 28, 10), box((0, 0, 2000, 1000), (10, 20))
+    x, y, cols, rows, pad = box((0, 30, 700, 450), (10, 20))
+    assert x >= pad and y >= 30 + pad and x + cols * 10 + pad <= 700 and y + rows * 20 + pad <= 450
+    assert box((0, 0, 300, 200), (10, 20)) is None
+    k['float_palette'](None, object())  # Falha interna não pode impedir a paleta de abrir.
+    if tuple(version) >= (0, 49):
+        # Avisa se uma versão nova do kitty mudar o que a paleta flutuante usa.
+        k['Floating'](None, None, None)
+        from kitty.tabs import Tab
+        from kitty.window import Window
+        assert all(hasattr(Tab, n) for n in ('relayout', 'relayout_borders', 'active_window_changed'))
+        assert all(hasattr(Window, n) for n in ('set_geometry', 'set_visible_in_layout', 'update_effective_padding'))
+" || fail "dica do kitty_mod, splits e posição da paleta"
   ok "kitty"
 else
   skip "kitty (kitty não instalado)"
