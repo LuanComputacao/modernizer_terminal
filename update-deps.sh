@@ -30,6 +30,8 @@ pin() {
       zoxide) file="zoxide-$v-$arch-unknown-linux-musl.tar.gz" ;;
       rg) file="ripgrep-$tag-$arch-unknown-linux-musl.tar.gz" ;;
       tldr) file="tlrc-$tag-$arch-unknown-linux-musl.tar.gz" ;;
+      yazi) file="yazi-$arch-unknown-linux-musl.zip" ;;
+      btop) file="btop-$arch-unknown-linux-musl.tar.gz" ;;
       kitty) file="kitty-$v-${arch/aarch64/arm64}.txz" ;;
       *) file="$name-$tag-$arch-unknown-linux-musl.tar.gz" ;;
     esac
@@ -57,6 +59,8 @@ pin bat sharkdp/bat
 pin fd sharkdp/fd
 pin rg BurntSushi/ripgrep
 pin tldr tldr-pages/tlrc
+pin yazi sxyazi/yazi
+pin btop aristocratos/btop
 pin kitty kovidgoyal/kitty
 
 commit="${1:-$(git ls-remote https://github.com/dracula/tmux HEAD | cut -f1)}"

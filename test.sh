@@ -151,7 +151,7 @@ function hex(s, n) { return length(s) == n && s !~ /[^0-9a-f]/ }
   }
 }
 END {
-  n = split("fzf eza zoxide bat fd rg tldr kitty", t, " ")
+  n = split("fzf eza zoxide bat fd rg tldr yazi btop kitty", t, " ")
   for (i = 1; i <= n; i++) {
     if (!((t[i] " x86_64") in visto)) erro("falta " t[i] " x86_64")
     if (!((t[i] " aarch64") in visto)) erro("falta " t[i] " aarch64")
@@ -172,13 +172,20 @@ if has zsh; then
     cp "$REPO/zsh/zshrc" "$T/.zshrc"
     cp "$REPO/zsh/p10k.zsh" "$T/.p10k.zsh"
     echo 'MT_LOCAL=carregado' > "$T/.zshrc.local"
+    # yazi falso: grava a pasta de destino para testar o comando y.
+    mkdir -p "$T/.local/bin" "$T/destino"
+    cat > "$T/.local/bin/yazi" <<'EOF'
+#!/bin/sh
+for a; do case $a in --cwd-file=*) printf '%s' "$HOME/destino" > "${a#--cwd-file=}" ;; esac; done
+EOF
+    chmod +x "$T/.local/bin/yazi"
     # O fzf exige um terminal de verdade, então o zsh roda dentro do tmux.
     HOME=$T ZSH_DISABLE_COMPFIX=true tmux -L "$SOCK" -f /dev/null new-session -d \
-      "zsh -ic 'print -r -- \$MT_LOCAL \$SAVEHIST \$(whence -w gst) \$(whence -w gundo)' >$T/out 2>$T/err; touch $T/done"
+      "zsh -ic 'print -r -- \$MT_LOCAL \$SAVEHIST \$(whence -w gst) \$(whence -w gundo); y; print -r -- \${PWD:t}' >$T/out 2>$T/err; touch $T/done"
     for _ in $(seq 60); do [ -e "$T/done" ] && break; sleep 0.25; done
     tmux -L "$SOCK" kill-server 2>/dev/null || true
     [ ! -s "$T/err" ] || fail "zsh: $(cat "$T/err")"
-    [ "$(cat "$T/out")" = 'carregado 50000 gst: alias gundo: alias' ] || fail "zsh respondeu: $(cat "$T/out")"
+    [ "$(cat "$T/out")" = $'carregado 50000 gst: alias gundo: alias\ndestino' ] || fail "zsh respondeu: $(cat "$T/out")"
   else
     skip "carga do zsh (falta ~/.oh-my-zsh ou tmux)"
   fi
@@ -201,6 +208,7 @@ if has tmux; then
   tm source-file "$T/.tmux.conf" || fail "tmux.conf com erro"
   [ "$(tm show -gv extended-keys)" = on ] || fail "extended-keys"
   [ "$(tm show -gv base-index)" = 1 ] || fail "base-index"
+  grep -q ' TERM_PROGRAM$' <<<"$(tm show -g update-environment)" || fail "prévia de imagens do yazi no tmux"
   [ "$(tm show-environment -g EZA_ICONS_AUTO)" = EZA_ICONS_AUTO=1 ] || fail "ícones do eza no tmux"
   SOCK_PATH="$(tm display -p '#{socket_path}'),0,0"
   pal() { HOME=$T TMUX=$SOCK_PATH "$T/.tmux/palette.sh" "$@"; }
