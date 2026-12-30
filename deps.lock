@@ -14,6 +14,10 @@ rg x86_64 16.0.0 54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd
 rg aarch64 16.0.0 374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110 https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz
 tldr x86_64 v1.13.1 e63b80e180b956ae2114c39d7fb10e607ffaa46b6d8c370d90868389a228584d https://github.com/tldr-pages/tlrc/releases/download/v1.13.1/tlrc-v1.13.1-x86_64-unknown-linux-musl.tar.gz
 tldr aarch64 v1.13.1 f2e52e567d22301ea926095eef97daefe2a60c2bea6222ecc27136a9c338e9f7 https://github.com/tldr-pages/tlrc/releases/download/v1.13.1/tlrc-v1.13.1-aarch64-unknown-linux-musl.tar.gz
+yazi x86_64 v26.9.1 9b9c39decccf8cb0ff53a7d637d38f8a79d93bbd0099f4ea9c619ef6bb392f5d https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-x86_64-unknown-linux-musl.zip
+yazi aarch64 v26.9.1 dd569daecaae914185f295634109295ccd25c1b42b02eb89a74f651970024f2e https://github.com/sxyazi/yazi/releases/download/v26.9.1/yazi-aarch64-unknown-linux-musl.zip
+btop x86_64 v1.4.8 af589cf82cc9ea9c29ce050b9239a13bef2d1492256d476156e1054a42ce89ad https://github.com/aristocratos/btop/releases/download/v1.4.8/btop-x86_64-unknown-linux-musl.tar.gz
+btop aarch64 v1.4.8 95328e26ab08f42033af26628e2d169206a5a420f35669ce17459ef85114c14c https://github.com/aristocratos/btop/releases/download/v1.4.8/btop-aarch64-unknown-linux-musl.tar.gz
 kitty x86_64 v0.51.1 d309be978f017dbdcccae175d281092fefe7c8bc64478fa620581604ab0b53c0 https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-x86_64.txz
 kitty aarch64 v0.51.1 9c3e8e38a5068c511e3a94e065cbd2c5af4922d76d2d205d5084018e8572648d https://github.com/kovidgoyal/kitty/releases/download/v0.51.1/kitty-0.51.1-arm64.txz
 # Plugin fixado por commit: nome arquitetura commit - url

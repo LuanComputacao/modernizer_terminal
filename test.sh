@@ -151,7 +151,7 @@ function hex(s, n) { return length(s) == n && s !~ /[^0-9a-f]/ }
   }
 }
 END {
-  n = split("fzf eza zoxide bat fd rg tldr kitty", t, " ")
+  n = split("fzf eza zoxide bat fd rg tldr yazi btop kitty", t, " ")
   for (i = 1; i <= n; i++) {
     if (!((t[i] " x86_64") in visto)) erro("falta " t[i] " x86_64")
     if (!((t[i] " aarch64") in visto)) erro("falta " t[i] " aarch64")
@@ -172,13 +172,20 @@ if has zsh; then
     cp "$REPO/zsh/zshrc" "$T/.zshrc"
     cp "$REPO/zsh/p10k.zsh" "$T/.p10k.zsh"
     echo 'MT_LOCAL=carregado' > "$T/.zshrc.local"
+    # yazi falso: grava a pasta de destino para testar o comando y.
+    mkdir -p "$T/.local/bin" "$T/destino"
+    cat > "$T/.local/bin/yazi" <<'EOF'
+#!/bin/sh
+for a; do case $a in --cwd-file=*) printf '%s' "$HOME/destino" > "${a#--cwd-file=}" ;; esac; done
+EOF
+    chmod +x "$T/.local/bin/yazi"
     # O fzf exige um terminal de verdade, então o zsh roda dentro do tmux.
     HOME=$T ZSH_DISABLE_COMPFIX=true tmux -L "$SOCK" -f /dev/null new-session -d \
-      "zsh -ic 'print -r -- \$MT_LOCAL \$SAVEHIST \$(whence -w gst) \$(whence -w gundo)' >$T/out 2>$T/err; touch $T/done"
+      "zsh -ic 'print -r -- \$MT_LOCAL \$SAVEHIST \$(whence -w gst) \$(whence -w gundo); y; print -r -- \${PWD:t}' >$T/out 2>$T/err; touch $T/done"
     for _ in $(seq 60); do [ -e "$T/done" ] && break; sleep 0.25; done
     tmux -L "$SOCK" kill-server 2>/dev/null || true
     [ ! -s "$T/err" ] || fail "zsh: $(cat "$T/err")"
-    [ "$(cat "$T/out")" = 'carregado 50000 gst: alias gundo: alias' ] || fail "zsh respondeu: $(cat "$T/out")"
+    [ "$(cat "$T/out")" = $'carregado 50000 gst: alias gundo: alias\ndestino' ] || fail "zsh respondeu: $(cat "$T/out")"
   else
     skip "carga do zsh (falta ~/.oh-my-zsh ou tmux)"
   fi
@@ -201,6 +208,7 @@ if has tmux; then
   tm source-file "$T/.tmux.conf" || fail "tmux.conf com erro"
   [ "$(tm show -gv extended-keys)" = on ] || fail "extended-keys"
   [ "$(tm show -gv base-index)" = 1 ] || fail "base-index"
+  grep -q ' TERM_PROGRAM$' <<<"$(tm show -g update-environment)" || fail "prévia de imagens do yazi no tmux"
   [ "$(tm show-environment -g EZA_ICONS_AUTO)" = EZA_ICONS_AUTO=1 ] || fail "ícones do eza no tmux"
   SOCK_PATH="$(tm display -p '#{socket_path}'),0,0"
   pal() { HOME=$T TMUX=$SOCK_PATH "$T/.tmux/palette.sh" "$@"; }
@@ -410,7 +418,20 @@ if tuple(version) >= (0, 46):
         assert dica['key'] == 'kitty_mod = Ctrl+Shift', dica
         pal = [b['key'] for bs in cats.values() for b in bs if b['action'] == 'command_palette']
         assert pal == ['ctrl+shift+f3'], pal
-" || fail "dica do kitty_mod na paleta"
+        # Os splits ficam logo abaixo da dica e ativam o layout splits antes de agir.
+        d = k['add_hint'](k['add_splits'](collect_keys_data(opts), opts.enabled_layouts, lang), 'Ctrl+Shift', lang)
+        assert d['category_order'][''][:2] == [titulo, k['TEXTS'][lang]['splits_title']], d['category_order']
+        splits = d['modes'][''][d['category_order'][''][1]]
+        assert splits[0]['action_display'] == {'pt': 'Split lado a lado', 'en': 'Split side by side'}[lang], splits
+        assert [b['key'] for b in splits] == ['kitty_mod+d', 'kitty_mod+i', 'kitty_mod+y'], splits
+        todos = [b['definition'] for bs in d['modes'][''].values() for b in bs]
+        assert all(todos.count(b['definition']) == 1 for b in splits), splits
+        assert all(d['modes'][''][c] for c in d['category_order'][''])
+        for b, fim in zip(splits, ['--location=vsplit --cwd=current', '--location=hsplit --cwd=current', 'layout_action rotate'], strict=True):
+            assert b['definition'].startswith('combine : goto_layout splits : ') and b['definition'].endswith(fim), b
+            assert b['alias'] and len(opts.alias_map.resolve_aliases(b['definition'])) == 2, b
+    assert len(k['add_splits'](collect_keys_data(opts), ['tall'])['category_order']['']) == len(collect_keys_data(opts)['category_order'][''])
+" || fail "dica do kitty_mod e splits na paleta"
   ok "kitty"
 else
   skip "kitty (kitty não instalado)"

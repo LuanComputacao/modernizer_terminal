@@ -125,8 +125,10 @@ As fontes também são instaladas sem o kitty quando você usa um desktop Linux,
 | [fd](https://github.com/sharkdp/fd) | Encontra arquivos e pastas rapidamente. |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | Busca texto dentro dos arquivos com o comando `rg`. |
 | [tldr (tlrc)](https://github.com/tldr-pages/tlrc) | Mostra exemplos práticos de uso dos comandos. |
+| [yazi](https://github.com/sxyazi/yazi) | Gerenciador de arquivos no terminal, com prévia do conteúdo. |
+| [btop](https://github.com/aristocratos/btop) | Monitora o uso de CPU, memória, disco e rede e os processos em execução. |
 
-Essas ferramentas vêm com o módulo Zsh. O módulo tmux, sozinho, instala apenas o fzf. Conforme o sistema, o instalador também adiciona pacotes de apoio, como `curl`, `python3` e `wl-clipboard` ou `xclip`.
+Essas ferramentas vêm com o módulo Zsh. O módulo tmux, sozinho, instala apenas o fzf. Conforme o sistema, o instalador também adiciona pacotes de apoio, como `curl`, `python3`, `file`, `unzip` e `wl-clipboard` ou `xclip`.
 
 ## Zsh
 
@@ -154,6 +156,29 @@ Oh My Zsh com Powerlevel10k, autossugestões, realce de sintaxe e histórico de 
 | `cat` | Mostrar arquivos com `bat` |
 | `rg <texto>` | Buscar texto dentro dos arquivos |
 | `tldr <comando>` | Ver exemplos práticos de um comando |
+| `y` | Abrir o gerenciador de arquivos yazi |
+| `btop` | Monitorar o sistema (`F1` mostra os atalhos e `q` sai) |
+
+### Gerenciador de arquivos yazi
+
+Digite `y` para abrir. Ao sair com `q`, o terminal fica na pasta em que você estava. Use `Shift+Q` para voltar à pasta de origem.
+
+| Atalho | Ação |
+|---|---|
+| `F1` ou `~` | Ver, buscar e executar atalhos |
+| `↑` / `↓` | Mover o cursor |
+| `→` / `←` | Entrar na pasta / voltar |
+| `Enter` | Abrir o arquivo |
+| `Espaço` | Selecionar |
+| `y` / `x` / `p` | Copiar / recortar / colar |
+| `a` | Criar um arquivo (termine com `/` para criar uma pasta) |
+| `r` | Renomear |
+| `d` | Mover para a lixeira |
+| `f` | Filtrar a lista |
+| `.` | Mostrar ou esconder arquivos ocultos |
+| `q` | Sair |
+
+A prévia de imagens funciona no kitty, inclusive dentro do tmux. Para ver prévias de vídeos e PDFs, instale o `ffmpeg` e o `poppler` (`poppler-utils` no Debian e no Ubuntu) pelo gerenciador de pacotes da sua distribuição.
 
 ### Atalhos do Git
 
@@ -217,10 +242,15 @@ Paleta de comandos &nbsp;<b><kbd>Ctrl+Shift+F3</kbd></b>
 | `Ctrl+Shift+F4` | Trocar a fonte |
 | `Ctrl+Shift+T` | Nova aba |
 | `Ctrl+Shift+Enter` | Novo painel |
+| `Ctrl+Shift+D` | Dividir a tela lado a lado |
+| `Ctrl+Shift+I` | Dividir a tela em cima/embaixo |
+| `Ctrl+Shift+Y` | Girar a divisão |
 | `Ctrl+Shift+C` / `V` | Copiar / colar |
 | `Ctrl+Shift+=` / `-` | Aumentar / diminuir a fonte |
 
 Na paleta, muitos atalhos aparecem com `kitty_mod`, que por padrão é `Ctrl+Shift`. A [dica no topo da paleta](kitty/palette.py) mostra a combinação em uso, mesmo se você a trocar em `local.conf`.
+
+As opções de dividir a tela e girar a divisão também estão na paleta: busque por `split`. O painel criado por elas abre na mesma pasta do atual.
 
 As [abas do kitty](kitty/tab_bar.py) ficam separadas por um espaço e têm cantos pixelados com símbolos do Nerd Fonts.
 
@@ -234,7 +264,7 @@ Os ícones do `eza` já vêm ligados no kitty e no tmux. No kitty, eles usam a f
 
 ## Idioma
 
-A paleta de comandos e o [guia de atalhos](tmux/cheatsheet.en.txt) do tmux, assim como a dica na paleta do kitty, seguem o idioma do sistema. Há textos em português e em inglês; para qualquer outro idioma, é usado o inglês.
+A paleta de comandos e o [guia de atalhos](tmux/cheatsheet.en.txt) do tmux, assim como a dica e as opções de split na paleta do kitty, seguem o idioma do sistema. Há textos em português e em inglês; para qualquer outro idioma, é usado o inglês.
 
 O restante da paleta do kitty continua em inglês, porque o kitty não oferece traduções.
 
@@ -344,7 +374,7 @@ fc-cache -f
 **Binários:**
 
 ```bash
-rm -f ~/.local/bin/{fzf,eza,zoxide,bat,fd,rg,tldr}
+rm -f ~/.local/bin/{fzf,eza,zoxide,bat,fd,rg,tldr,yazi,ya,btop}
 ```
 
 **kitty baixado pelo instalador** (troque antes o terminal padrão):
@@ -386,10 +416,11 @@ O Modernizer Terminal usa a [licença MIT](LICENSE). Os arquivos de terceiros in
 
 O instalador baixa estes projetos, cada um com a sua própria licença:
 
-- **MIT:** [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh), [Powerlevel10k](https://github.com/romkatv/powerlevel10k), [fzf-tab](https://github.com/Aloxaf/fzf-tab), [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), [TPM](https://github.com/tmux-plugins/tpm), [Dracula para tmux](https://github.com/dracula/tmux), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide) e [tlrc](https://github.com/tldr-pages/tlrc) (cliente do `tldr`)
+- **MIT:** [Oh My Zsh](https://github.com/ohmyzsh/ohmyzsh), [Powerlevel10k](https://github.com/romkatv/powerlevel10k), [fzf-tab](https://github.com/Aloxaf/fzf-tab), [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions), [TPM](https://github.com/tmux-plugins/tpm), [Dracula para tmux](https://github.com/dracula/tmux), [fzf](https://github.com/junegunn/fzf), [zoxide](https://github.com/ajeetdsouza/zoxide), [yazi](https://github.com/sxyazi/yazi) e [tlrc](https://github.com/tldr-pages/tlrc) (cliente do `tldr`)
 - **MIT ou Unlicense:** [ripgrep](https://github.com/BurntSushi/ripgrep)
 - **MIT ou Apache 2.0:** [bat](https://github.com/sharkdp/bat) e [fd](https://github.com/sharkdp/fd)
 - **BSD de 3 cláusulas:** [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting)
+- **Apache 2.0:** [btop](https://github.com/aristocratos/btop)
 - **GPL 3.0:** [kitty](https://github.com/kovidgoyal/kitty)
 - **EUPL 1.2:** [eza](https://github.com/eza-community/eza)
 - **[Várias licenças](https://github.com/ryanoasis/nerd-fonts/blob/master/LICENSE):** [Nerd Fonts](https://github.com/ryanoasis/nerd-fonts)

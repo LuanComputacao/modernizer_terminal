@@ -80,6 +80,19 @@ unset _fd _bat
 # zoxide: z <trecho> pula para uma pasta frequente; zi abre a busca.
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 
+# yazi: o comando y abre o gerenciador de arquivos. Ao sair com q, o terminal
+# fica na pasta em que você estava; com Q, volta para a pasta de origem.
+if (( $+commands[yazi] )); then
+  function y {
+    local tmp cwd
+    tmp="$(mktemp -t "yazi-cwd.XXXXXX")" || return
+    command yazi "$@" --cwd-file="$tmp"
+    IFS= read -r -d '' cwd < "$tmp"
+    [[ "$cwd" != "$PWD" && -d "$cwd" ]] && builtin cd -- "$cwd"
+    command rm -f -- "$tmp"
+  }
+fi
+
 # Desfaz o último commit e mantém as alterações preparadas.
 alias gundo='git reset --soft HEAD~1'
 
