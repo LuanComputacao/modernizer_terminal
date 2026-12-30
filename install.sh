@@ -2,7 +2,7 @@
 # Instalador guiado do Modernizer Terminal. Pode ser executado de novo.
 set -Euo pipefail
 
-VERSION=1.3.0
+VERSION=1.4.0
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.modernizer-terminal-backup/$STAMP"
